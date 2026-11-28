@@ -78,7 +78,6 @@ namespace sophieBeautyApi.Controllers
 
                 if (!deleted)
                 {
-                    _logger.LogInformation("ROUTE ENTERED: Availability not found");
                     return NotFound(new { message = "Availability not found" });
                 }
 

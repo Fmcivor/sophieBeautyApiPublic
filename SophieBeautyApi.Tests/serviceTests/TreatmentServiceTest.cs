@@ -2,25 +2,31 @@ using Moq;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.services;
+using sophieBeautyApi.ServiceInterfaces;
+using Microsoft.Extensions.Logging;
 public class TreatmentServiceTests
 {
     private readonly Mock<ITreatmentRepository> _repoMock;
+    private readonly Mock<ICategoryService> _categoryServiceMock;
+    private readonly ILogger<treatmentService> _loggerMock;
     private readonly treatmentService _sut;
 
     public TreatmentServiceTests()
     {
         _repoMock = new Mock<ITreatmentRepository>();
-        _sut = new treatmentService(_repoMock.Object);
+        _categoryServiceMock = new Mock<ICategoryService>();
+        _loggerMock = new Mock<ILogger<treatmentService>>().Object;
+        _sut = new treatmentService(_repoMock.Object, _categoryServiceMock.Object, _loggerMock);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-    private static treatment MakeTreatment(string id = "abc123") => new treatment
+    private static treatment MakeTreatment(string id = "tr1") => new treatment
     {
         Id = id,
         name = "facial",
         price = 50,
         duration = 60,
-        type = "face",
+        type = "test Category",
         description = "A relaxing facial treatment for all skin types available"
     };
 
@@ -52,8 +58,12 @@ public class TreatmentServiceTests
     public async Task create_ReturnsTreatment()
     {
         var treatment = MakeTreatment();
+
         _repoMock.Setup(r => r.CreateAsync(treatment))
             .ReturnsAsync(treatment);
+
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category")});
 
         var result = await _sut.create(treatment);
 
@@ -68,9 +78,35 @@ public class TreatmentServiceTests
         _repoMock.Setup(r => r.CreateAsync(treatment))
             .ReturnsAsync(treatment);
 
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category")});
+
         await _sut.create(treatment);
 
         _repoMock.Verify(r => r.CreateAsync(treatment), Times.Once);
+    }
+
+    [Fact]
+    public async Task create_InvalidCategory_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment();
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("other Category") });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.create(treatment));
+    }
+
+    [Fact]
+    public async Task create_DuplicateTreatment_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment();
+        _repoMock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<treatment> { treatment });
+
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category") });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.create(treatment));
     }
 
     // ── getById ───────────────────────────────────────────────────────────────
@@ -78,7 +114,7 @@ public class TreatmentServiceTests
     public async Task getById_ValidId_ReturnsTreatment()
     {
         _repoMock.Setup(r => r.GetByIdAsync("abc123"))
-            .ReturnsAsync(MakeTreatment());
+            .ReturnsAsync(MakeTreatment("abc123"));
 
         var result = await _sut.getById("abc123");
 

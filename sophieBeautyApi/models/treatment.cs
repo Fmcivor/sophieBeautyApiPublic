@@ -17,9 +17,12 @@ namespace sophieBeautyApi.Models
         public string name { get; set; }
 
         [Required]
+        [Range(0, 500, ErrorMessage = "Price must be between 0 and 10000.")]
         public int price { get; set; }
 
         [Required]
+        [Range(0, 180, ErrorMessage = "Duration must be between 0 and 180 minutes.")]
+        [JsonPropertyName("duration")]
         public int duration {get; set; }
 
         [Required]

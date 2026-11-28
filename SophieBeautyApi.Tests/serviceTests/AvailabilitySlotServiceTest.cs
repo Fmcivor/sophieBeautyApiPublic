@@ -2,18 +2,22 @@ using Moq;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.services;
+using Microsoft.Extensions.Logging;
 
 public class AvailabilitySlotServiceTests
 {
     private readonly Mock<IAvailabilitySlotRepository> _slotRepoMock;
     private readonly Mock<IBookingRepository> _bookingRepoMock;
     private readonly availablilitySlotService _sut;
+    private readonly ILogger<availablilitySlotService> _loggerMock;
+    
 
     public AvailabilitySlotServiceTests()
     {
         _slotRepoMock = new Mock<IAvailabilitySlotRepository>();
         _bookingRepoMock = new Mock<IBookingRepository>();
-        _sut = new availablilitySlotService(_slotRepoMock.Object, _bookingRepoMock.Object);
+        _loggerMock = new Mock<ILogger<availablilitySlotService>>().Object;
+        _sut = new availablilitySlotService(_slotRepoMock.Object, _bookingRepoMock.Object, _loggerMock);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

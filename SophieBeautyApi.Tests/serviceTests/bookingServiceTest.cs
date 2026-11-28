@@ -3,6 +3,7 @@ using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.ServiceInterfaces;
 using sophieBeautyApi.services;
+using Microsoft.Extensions.Logging;
 
 public class BookingServiceTests
 {
@@ -10,6 +11,7 @@ public class BookingServiceTests
     private readonly Mock<IAvailabilitySlotService> _availabilityServiceMock;
     private readonly Mock<ITreatmentService> _treatmentServiceMock;
     private readonly Mock<IEmailService> _emailServiceMock;
+    private readonly ILogger<bookingService> _loggerMock;
     private readonly bookingService _sut;
 
     public BookingServiceTests()
@@ -17,6 +19,7 @@ public class BookingServiceTests
         _bookingRepoMock = new Mock<IBookingRepository>();
         _availabilityServiceMock = new Mock<IAvailabilitySlotService>();
         _treatmentServiceMock = new Mock<ITreatmentService>();
+        _loggerMock = new Mock<ILogger<bookingService>>().Object;
         _emailServiceMock = new Mock<IEmailService>();
 
         _sut = new bookingService(

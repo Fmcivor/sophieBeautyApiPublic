@@ -13,15 +13,18 @@ namespace sophieBeautyApi.Controllers
     public class treatmentController : ControllerBase
     {
         private readonly ITreatmentService _treatmentService;
+        private readonly ILogger<treatmentController> _logger;
 
-        public treatmentController(ITreatmentService treatmentService)
+        public treatmentController(ITreatmentService treatmentService, ILogger<treatmentController> logger)
         {
             this._treatmentService = treatmentService;
+            this._logger = logger;
         }
 
         [HttpGet("AllTreatments")]
         public async Task<ActionResult> getAll()
         {
+            _logger.LogInformation("ROUTE ENTERED: get all treatments.");
             var treatments = await _treatmentService.getAll();
 
             return Ok(treatments);
@@ -31,21 +34,37 @@ namespace sophieBeautyApi.Controllers
         [HttpPost("Create")]
         public async Task<ActionResult> create([FromBody] treatment newTreatment)
         {
+            _logger.LogInformation("ROUTE ENTERED: create treatment.");
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
-            var treatment = await _treatmentService.create(newTreatment);
+            try
+            {
+                var treatment = await _treatmentService.create(newTreatment);
+                return CreatedAtAction(nameof(create), treatment);
+                
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning("Validation error: {Message}", ex.Message);
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"An error occurred while creating the treatment: {ex.Message}");
+                throw;
+            }
 
-            return CreatedAtAction(nameof(create), treatment);
+
         }
 
         [Authorize]
         [HttpPut("Update")]
         public async Task<ActionResult> update([FromBody] treatment updatedTreatment)
         {
-
+            _logger.LogInformation("ROUTE ENTERED: update treatment.");
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
@@ -70,6 +89,7 @@ namespace sophieBeautyApi.Controllers
         [HttpDelete("Delete/{id}")]
         public async Task<ActionResult> delete(string id)
         {
+            _logger.LogInformation("ROUTE ENTERED: delete treatment.");
             if (string.IsNullOrEmpty(id))
             {
                 return BadRequest("Id is required.");

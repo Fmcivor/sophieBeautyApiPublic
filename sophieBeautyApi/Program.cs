@@ -23,6 +23,7 @@ using sophieBeautyApi.services.startupServices;
 var builder = WebApplication.CreateBuilder(args);
 
 
+// add logging
 builder.Logging.AddAzureWebAppDiagnostics();
 
     // Azure Key Vault

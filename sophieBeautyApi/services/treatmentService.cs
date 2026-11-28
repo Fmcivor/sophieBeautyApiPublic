@@ -12,10 +12,14 @@ namespace sophieBeautyApi.services
         
 
         private readonly ITreatmentRepository _treatmentRepository;
+        private readonly ICategoryService _categoryService;
+        private readonly ILogger<treatmentService> _logger;
 
-        public treatmentService(ITreatmentRepository treatmentRepo)
+        public treatmentService(ITreatmentRepository treatmentRepo, ICategoryService categoryService, ILogger<treatmentService> logger)
         {
             _treatmentRepository = treatmentRepo;
+            _categoryService = categoryService;
+            _logger = logger;
         }
 
         public async Task<IEnumerable<treatment>> getAll()
@@ -27,6 +31,24 @@ namespace sophieBeautyApi.services
 
         public async Task<treatment> create(treatment newTreatment)
         {
+
+            _logger.LogInformation("Validating new treatment data.");
+
+            var categories = await _categoryService.getAll();
+            if (!categories.Any(c => c.name.ToLower() == newTreatment.type.ToLower()))
+            {
+                _logger.LogWarning("Invalid category: {Category}", newTreatment.type);
+                throw new ArgumentException($"Invalid category: {newTreatment.type}");
+            }
+
+            var treatments = await _treatmentRepository.GetAllAsync();
+            if (treatments.Any(t => t.name.ToLower() == newTreatment.name.ToLower()))
+            {
+                _logger.LogWarning("Duplicate treatment: {Name}", newTreatment.name);
+                throw new ArgumentException($"Duplicate treatment: {newTreatment.name}");
+            }
+            
+            _logger.LogInformation("Creating new treatment: {Name}", newTreatment.name);
             await _treatmentRepository.CreateAsync(newTreatment);
 
             return newTreatment;
@@ -34,24 +56,27 @@ namespace sophieBeautyApi.services
 
         public async Task<treatment?> getById(string id)
         {
+            _logger.LogInformation("Fetching treatment by ID: {Id}", id);
             return await _treatmentRepository.GetByIdAsync(id);
         }
 
         public async Task<bool> update(treatment updatedTreatment)
         {
             var result = await _treatmentRepository.UpdateAsync(updatedTreatment);
+            _logger.LogInformation("Updating treatment: {Id}", updatedTreatment.Id);
             return result;
         }
 
         public async Task<bool> delete(string id)
         {
+            _logger.LogInformation("Deleting treatment: {Id}", id);
             var result = await _treatmentRepository.DeleteAsync(id);
             return result;
         }
     
         public async Task<IEnumerable<treatment>> getListByIds(List<string> ids)
         {
-
+            _logger.LogInformation("Fetching treatments by IDs: {Ids}", string.Join(", ", ids));
             var treatments = await _treatmentRepository.GetListByIdsAsync(ids);
             return treatments;
         }
