@@ -14,16 +14,19 @@ namespace sophieBeautyApi.Controllers
     public class availablilitySlotController : ControllerBase
     {
         private readonly IAvailabilitySlotService _availabilitySlotService;
+        private readonly ILogger<availablilitySlotController> _logger;
 
-        public availablilitySlotController(IAvailabilitySlotService availablilitySlotService)
+        public availablilitySlotController(IAvailabilitySlotService availablilitySlotService, ILogger<availablilitySlotController> logger)
         {
             _availabilitySlotService = availablilitySlotService;
+            _logger = logger;
         }
 
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<availablilitySlot>>> GetAvailabilitySlots()
         {
+            _logger.LogInformation("ROUTE ENTERED: GetAvailabilitySlots");
             var slots = await _availabilitySlotService.getAll();
 
             if (slots == null)
@@ -46,12 +49,14 @@ namespace sophieBeautyApi.Controllers
         [HttpPost("create")]
         public async Task<ActionResult<availablilitySlot>> create([FromBody] availablilitySlot slot)
         {
+            _logger.LogInformation("ROUTE ENTERED: create");
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
             }
 
             var newSlot = await _availabilitySlotService.create(slot);
+
 
             if (newSlot == null)
             {
@@ -66,12 +71,14 @@ namespace sophieBeautyApi.Controllers
         [HttpDelete]
         public async Task<ActionResult<bool>> deleteAvailabilitySlot([FromBody] availablilitySlot slot)
         {
+            _logger.LogInformation("ROUTE ENTERED: deleteAvailabilitySlot");
             try
             {
                 var deleted = await _availabilitySlotService.delete(slot);
 
                 if (!deleted)
                 {
+                    _logger.LogInformation("ROUTE ENTERED: Availability not found");
                     return NotFound(new { message = "Availability not found" });
                 }
 
@@ -90,79 +97,28 @@ namespace sophieBeautyApi.Controllers
         }
 
 
-        // [HttpPost("oldAvailableTimes")]
-        // public async Task<ActionResult<IEnumerable<TimeSpan>>> getAvailableTimes([FromBody] DateTime date)
-        // {
-
-        //     var slots = await _availabilitySlotService.getSlotsByDate(date);
-
-        //     var allTimes = new List<TimeSpan>();
-
-        //     var bookingsOnDate = await _bookingService.bookingsByDate(date);
-
-        //     var localZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
-
-
-
-
-        //     foreach (availablilitySlot slot in slots)
-        //     {
-        //         for (TimeSpan i = slot.startTime; i <= slot.endTime; i = i.Add(TimeSpan.FromHours(1)))
-        //         {
-        //             bool slotTaken = false;
-        //             int bookingDuration = 0;
-        //             if (bookingsOnDate.Any(b => TimeZoneInfo.ConvertTimeFromUtc(b.appointmentDate, localZone).TimeOfDay == i))
-        //             {
-        //                 slotTaken = true;
-        //                 bookingDuration = bookingsOnDate.FirstOrDefault(b => TimeZoneInfo.ConvertTimeFromUtc(b.appointmentDate, localZone).TimeOfDay == i).duration;
-        //                 if (bookingDuration > 60)
-        //                 {
-        //                     i += TimeSpan.FromMinutes(bookingDuration - 60);
-        //                 }
-        //             }
-
-
-
-        //             if (!slotTaken)
-        //             {
-        //                 allTimes.Add(i);
-        //             }
-        //         }
-        //     }
-
-        //     return Ok(allTimes);
-        // }
-
-
-
-        [Authorize]
-        [HttpDelete("deleteAll")]
-        public async Task<ActionResult> deleteAll()
-        {
-            bool success = await _availabilitySlotService.deleteAll();
-
-            if (!success)
-            {
-                return StatusCode(500, "Failed to delete all slots");
-            }
-
-            return NoContent();
-        }
-
-
-
         [HttpPost("availableTimes")]
         public async Task<ActionResult<IEnumerable<TimeSpan>>> testGetTimes([FromBody] availableTimesRequest request)
         {
-            var times = await _availabilitySlotService.getAvailableTimes(request);
-            return Ok(times);
+            _logger.LogInformation("ROUTE ENTERED: testGetTimes");
+
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+
+            try
+            {
+                var times = await _availabilitySlotService.getAvailableTimes(request);
+                return Ok(times);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An unexpected error occurred", error = ex.Message });
+            }
         } 
         
-
-
-
-
-
 
     }
 }
