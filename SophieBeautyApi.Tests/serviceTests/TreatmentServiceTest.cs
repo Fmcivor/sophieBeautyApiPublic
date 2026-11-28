@@ -138,8 +138,11 @@ public class TreatmentServiceTests
     public async Task update_ValidTreatment_ReturnsTrue()
     {
         var treatment = MakeTreatment();
+
         _repoMock.Setup(r => r.UpdateAsync(treatment))
             .ReturnsAsync(true);
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category") });
 
         var result = await _sut.update(treatment);
 
@@ -152,10 +155,36 @@ public class TreatmentServiceTests
         var treatment = MakeTreatment("notreal");
         _repoMock.Setup(r => r.UpdateAsync(treatment))
             .ReturnsAsync(false);
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category") });
 
         var result = await _sut.update(treatment);
 
         Assert.False(result);
+    }
+
+
+    [Fact]
+    public async Task update_InvalidTreatment_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment();
+        _repoMock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<treatment> { treatment });
+
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category") });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.update(treatment));
+    }
+
+    [Fact]
+    public async Task update_InvalidCategory_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment();
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("other Category") });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.update(treatment));
     }
 
     // ── delete ────────────────────────────────────────────────────────────────

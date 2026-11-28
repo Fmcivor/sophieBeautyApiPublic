@@ -75,14 +75,24 @@ namespace sophieBeautyApi.Controllers
                 return NotFound();
             }
 
-            bool succeeded = await _treatmentService.update(updatedTreatment);
-
-            if (!succeeded)
+            try
             {
-                return StatusCode(500, "An internal error occurred while updating the treatment.");
+                bool succeeded = await _treatmentService.update(updatedTreatment);
+                if (!succeeded)
+                {
+                    return StatusCode(500, "An internal error occurred while updating the treatment.");
+                }
+                return Ok();
             }
-
-            return Ok();
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"An error occurred while updating the treatment: {ex.Message}");
+            }
+            
         }
 
         [Authorize]

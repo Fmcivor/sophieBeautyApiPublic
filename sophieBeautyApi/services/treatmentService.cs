@@ -62,8 +62,25 @@ namespace sophieBeautyApi.services
 
         public async Task<bool> update(treatment updatedTreatment)
         {
-            var result = await _treatmentRepository.UpdateAsync(updatedTreatment);
             _logger.LogInformation("Updating treatment: {Id}", updatedTreatment.Id);
+
+            var treatments = await _treatmentRepository.GetAllAsync();
+            var categories = await _categoryService.getAll();
+
+            if (treatments.Any(t => t.name.ToLower() == updatedTreatment.name.ToLower()))
+            {
+                _logger.LogWarning("Duplicate treatment name: {Name}", updatedTreatment.name);
+                throw new ArgumentException($"Duplicate treatment name: {updatedTreatment.name}");
+            }
+
+            if (!categories.Any(c => c.name.ToLower() == updatedTreatment.type.ToLower()))
+            {
+                _logger.LogWarning("Invalid category: {Category}", updatedTreatment.type);
+                throw new ArgumentException($"Invalid category: {updatedTreatment.type}");
+            }
+            
+
+            var result = await _treatmentRepository.UpdateAsync(updatedTreatment);
             return result;
         }
 
