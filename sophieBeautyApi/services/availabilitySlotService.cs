@@ -4,7 +4,7 @@ using sophieBeautyApi.ServiceInterfaces;
 
 namespace sophieBeautyApi.services
 {
-    public class availablilitySlotService: IAvailabilitySlotService
+    public class availablilitySlotService : IAvailabilitySlotService
     {
 
         private readonly IAvailabilitySlotRepository _availabilitySlotRepository;
@@ -106,7 +106,7 @@ namespace sophieBeautyApi.services
                 _logger.LogWarning($"Booking time {bookingTime} overlaps with an existing booking. Booking cannot be accommodated.");
                 return false;
             }
-            
+
             _logger.LogInformation($"Booking time {bookingTime} is valid and does not overlap with existing bookings. Booking can be accommodated.");
             return true;
         }
@@ -179,7 +179,7 @@ namespace sophieBeautyApi.services
 
 
         //dev only
-        
+
         public async Task<bool> deleteAll()
         {
             _logger.LogInformation("Deleting all availability slots (dev only).");

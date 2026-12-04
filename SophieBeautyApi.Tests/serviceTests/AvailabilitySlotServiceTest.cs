@@ -10,7 +10,7 @@ public class AvailabilitySlotServiceTests
     private readonly Mock<IBookingRepository> _bookingRepoMock;
     private readonly availablilitySlotService _sut;
     private readonly ILogger<availablilitySlotService> _loggerMock;
-    
+
 
     public AvailabilitySlotServiceTests()
     {
@@ -32,7 +32,7 @@ public class AvailabilitySlotServiceTests
         customerName: "Sophie Test",
         appointmentDate: apptDate,
         email: "test@test.com",
-        phoneNumber:"07709797855",
+        phoneNumber: "07709797855",
         treatmentNames: new List<string> { "facial" },
         cost: 50,
         duration: duration,
@@ -41,7 +41,7 @@ public class AvailabilitySlotServiceTests
         bookingStatus: booking.status.Confirmed
     );
 
-    private static readonly TimeZoneInfo UkZone = 
+    private static readonly TimeZoneInfo UkZone =
         TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
 
     private static DateTime UkToUtc(int year, int month, int day, int hour, int minute) =>
@@ -53,9 +53,9 @@ public class AvailabilitySlotServiceTests
     public async Task getAll_ReturnsAllSlots()
     {
         _slotRepoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(new List<availablilitySlot> 
-            { 
-                MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0)) 
+            .ReturnsAsync(new List<availablilitySlot>
+            {
+                MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
         var result = await _sut.getAll();

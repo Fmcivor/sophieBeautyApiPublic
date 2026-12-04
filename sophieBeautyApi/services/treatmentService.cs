@@ -7,9 +7,9 @@ using sophieBeautyApi.ServiceInterfaces;
 
 namespace sophieBeautyApi.services
 {
-    public class treatmentService: ITreatmentService 
+    public class treatmentService : ITreatmentService
     {
-        
+
 
         private readonly ITreatmentRepository _treatmentRepository;
         private readonly ICategoryService _categoryService;
@@ -47,7 +47,7 @@ namespace sophieBeautyApi.services
                 _logger.LogWarning("Duplicate treatment: {Name}", newTreatment.name);
                 throw new ArgumentException($"Duplicate treatment: {newTreatment.name}");
             }
-            
+
             _logger.LogInformation("Creating new treatment: {Name}", newTreatment.name);
             await _treatmentRepository.CreateAsync(newTreatment);
 
@@ -78,7 +78,7 @@ namespace sophieBeautyApi.services
                 _logger.LogWarning("Invalid category: {Category}", updatedTreatment.type);
                 throw new ArgumentException($"Invalid category: {updatedTreatment.type}");
             }
-            
+
 
             var result = await _treatmentRepository.UpdateAsync(updatedTreatment);
             return result;
@@ -90,13 +90,13 @@ namespace sophieBeautyApi.services
             var result = await _treatmentRepository.DeleteAsync(id);
             return result;
         }
-    
+
         public async Task<IEnumerable<treatment>> getListByIds(List<string> ids)
         {
             _logger.LogInformation("Fetching treatments by IDs: {Ids}", string.Join(", ", ids));
             var treatments = await _treatmentRepository.GetListByIdsAsync(ids);
             return treatments;
         }
-    
+
     }
 }

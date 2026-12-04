@@ -12,7 +12,7 @@ using sophieBeautyApi.ServiceInterfaces;
 
 namespace sophieBeautyApi.services
 {
-    public class categoryService: ICategoryService
+    public class categoryService : ICategoryService
     {
         private readonly ICategoryRepository _categoryRepository;
         private readonly ILogger<ICategoryService> _logger;
@@ -36,7 +36,7 @@ namespace sophieBeautyApi.services
 
             var all = await getAll();
             if (all.Any(cat => cat.name.ToLower() == name.ToLower()))
-            {   
+            {
                 _logger.LogWarning("Category name already exists");
                 return null;
             }
@@ -45,7 +45,7 @@ namespace sophieBeautyApi.services
 
             return await _categoryRepository.CreateAsync(categoryToAdd);
 
-            
+
         }
 
         public async Task<bool> delete(category category)

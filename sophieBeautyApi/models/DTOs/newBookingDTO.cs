@@ -15,17 +15,17 @@ namespace sophieBeautyApi.Models
         public required string customerName { get; set; }
 
         [Required]
-        public DateTime appointmentDate {get; set; }
+        public DateTime appointmentDate { get; set; }
 
         [Required]
         [BsonRepresentation(BsonType.ObjectId)]
         public required List<string> treatmentIds { get; set; }
 
         [Required]
-        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$",ErrorMessage ="Email not of valid format.")]
+        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$", ErrorMessage = "Email not of valid format.")]
         public required string email { get; set; }
 
-        
+
 
         [Required]
         public bool payByCard { get; set; }
@@ -33,12 +33,12 @@ namespace sophieBeautyApi.Models
         [RegularExpression(@"^0\d{10}$", ErrorMessage = "Phone number must be 11 digits long and start with 0.")]
         public string? phoneNumber { get; set; }
 
-      
-
-        
 
 
-     
+
+
+
+
 
     }
 }

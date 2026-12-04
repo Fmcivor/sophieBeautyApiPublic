@@ -45,7 +45,7 @@ namespace sophieBeautyApi.services
             var token = handler.CreateToken(tokenDescriptor);
 
             return handler.WriteToken(token);
-            
+
 
         }
     }

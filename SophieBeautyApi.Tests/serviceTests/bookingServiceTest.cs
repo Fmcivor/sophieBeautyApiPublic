@@ -146,21 +146,21 @@ public class BookingServiceTests
 
     [Fact]
     public async Task create_RepositoryThrowsException_ReturnsServerError()
-{
-    _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
-        .ReturnsAsync(new List<treatment> { MakeTreatment() });
+    {
+        _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
+            .ReturnsAsync(new List<treatment> { MakeTreatment() });
 
-    _availabilityServiceMock.Setup(s => s.bookingWithinAvailabilitySlot(It.IsAny<DateTime>(), It.IsAny<int>()))
-        .ReturnsAsync(true);
+        _availabilityServiceMock.Setup(s => s.bookingWithinAvailabilitySlot(It.IsAny<DateTime>(), It.IsAny<int>()))
+            .ReturnsAsync(true);
 
-    _bookingRepoMock.Setup(r => r.CreateAsync(It.IsAny<booking>()))
-        .ThrowsAsync(new Exception("DB failure"));
+        _bookingRepoMock.Setup(r => r.CreateAsync(It.IsAny<booking>()))
+            .ThrowsAsync(new Exception("DB failure"));
 
-    var result = await _sut.create(MakeBookingDTO());
+        var result = await _sut.create(MakeBookingDTO());
 
-    Assert.False(result.IsSuccess);
-    Assert.Equal("SERVER_ERROR", result.Error);
-}
+        Assert.False(result.IsSuccess);
+        Assert.Equal("SERVER_ERROR", result.Error);
+    }
 
 
     [Fact]
@@ -300,11 +300,11 @@ public class BookingServiceTests
         _emailServiceMock.Verify(e => e.sendCancellation(It.IsAny<booking>()), Times.Once);
     }
 
-    
 
-    
 
-    
-    
+
+
+
+
 
 }

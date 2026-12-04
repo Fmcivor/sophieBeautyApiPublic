@@ -53,7 +53,7 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("Booking Confirmation - "+newBooking.customerName+" - "+formattedDate)
+                    content: new EmailContent("Booking Confirmation - " + newBooking.customerName + " - " + formattedDate)
                     {
                         PlainText = @"Your booking at shaped by sophiee was successful",
                         Html = htmlBody
@@ -111,7 +111,7 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("Booking Cancellation - "+cancelledBooking.customerName+" - "+formattedDate)
+                    content: new EmailContent("Booking Cancellation - " + cancelledBooking.customerName + " - " + formattedDate)
                     {
                         PlainText = @"Your booking at shaped by sophiee was successful",
                         Html = htmlBody
@@ -167,7 +167,7 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("Booking Reminder - "+booking.customerName+" - "+formattedDate)
+                    content: new EmailContent("Booking Reminder - " + booking.customerName + " - " + formattedDate)
                     {
                         PlainText = @"Reminder for your upcoming appointment at shaped by sophiee on the " + formattedDate,
                         Html = htmlBody
@@ -221,9 +221,9 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("New Booking - "+newBooking.customerName+" - "+formattedDate)
+                    content: new EmailContent("New Booking - " + newBooking.customerName + " - " + formattedDate)
                     {
-                        PlainText = @"New Booking made by "+newBooking.customerName,
+                        PlainText = @"New Booking made by " + newBooking.customerName,
                         Html = htmlBody
                     },
                     recipients: new EmailRecipients(new List<EmailAddress>

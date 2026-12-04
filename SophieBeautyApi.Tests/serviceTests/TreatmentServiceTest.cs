@@ -63,7 +63,7 @@ public class TreatmentServiceTests
             .ReturnsAsync(treatment);
 
         _categoryServiceMock.Setup(c => c.getAll())
-            .ReturnsAsync(new List<category> { new category("test Category")});
+            .ReturnsAsync(new List<category> { new category("test Category") });
 
         var result = await _sut.create(treatment);
 
@@ -79,7 +79,7 @@ public class TreatmentServiceTests
             .ReturnsAsync(treatment);
 
         _categoryServiceMock.Setup(c => c.getAll())
-            .ReturnsAsync(new List<category> { new category("test Category")});
+            .ReturnsAsync(new List<category> { new category("test Category") });
 
         await _sut.create(treatment);
 

@@ -50,7 +50,7 @@ namespace sophieBeautyApi.Repositorys
 
         public async Task<IEnumerable<treatment>> GetListByIdsAsync(List<string> ids)
         {
-            var treatments = await treatmentTable.Find(t => t.Id !=null && ids.Contains(t.Id) == true).ToListAsync();
+            var treatments = await treatmentTable.Find(t => t.Id != null && ids.Contains(t.Id) == true).ToListAsync();
             return treatments;
         }
     }

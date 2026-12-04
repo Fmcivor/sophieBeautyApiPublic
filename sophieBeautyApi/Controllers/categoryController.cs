@@ -53,7 +53,7 @@ namespace sophieBeautyApi.Controllers
                 return Conflict("Category already exists");
             }
 
-            
+
 
             Response.Headers.Append("Category-created-successfully", category.Id);
             return StatusCode(201, category);

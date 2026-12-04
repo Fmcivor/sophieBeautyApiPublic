@@ -23,7 +23,7 @@ namespace sophieBeautyApi.Models
         [Required]
         [Range(0, 180, ErrorMessage = "Duration must be between 0 and 180 minutes.")]
         [JsonPropertyName("duration")]
-        public int duration {get; set; }
+        public int duration { get; set; }
 
         [Required]
         public string type { get; set; }
@@ -31,7 +31,7 @@ namespace sophieBeautyApi.Models
         [Required]
         [MinLength(20)]
         [MaxLength(150)]
-        public string description {get; set; }
+        public string description { get; set; }
 
     }
 }

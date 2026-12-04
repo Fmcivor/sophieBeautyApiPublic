@@ -73,9 +73,9 @@ namespace sophieBeautyApi.services
                 paid = true;
             }
 
-            booking booking = new booking(newBooking.customerName, newBooking.appointmentDate, newBooking.email, treatmentNames, price,duration, newBooking.payByCard, paid, booking.status.DepositPending,newBooking.phoneNumber);
+            booking booking = new booking(newBooking.customerName, newBooking.appointmentDate, newBooking.email, treatmentNames, price, duration, newBooking.payByCard, paid, booking.status.DepositPending, newBooking.phoneNumber);
 
-        
+
 
             bool withinAvailableTimeSlot = await _availabilityService.bookingWithinAvailabilitySlot(booking.appointmentDate, booking.duration);
 
@@ -132,7 +132,7 @@ namespace sophieBeautyApi.services
                 paid = true;
             }
 
-            booking booking = new booking(newBooking.customerName, newBooking.appointmentDate, newBooking.email, treatmentNames, price,duration, newBooking.payByCard, paid, booking.status.Confirmed,newBooking.phoneNumber);
+            booking booking = new booking(newBooking.customerName, newBooking.appointmentDate, newBooking.email, treatmentNames, price, duration, newBooking.payByCard, paid, booking.status.Confirmed, newBooking.phoneNumber);
 
             booking.remainingPayment = booking.cost;
 
@@ -163,7 +163,7 @@ namespace sophieBeautyApi.services
             }
 
 
-        
+
         }
         public async Task<booking?> getById(string id)
         {
@@ -248,7 +248,7 @@ namespace sophieBeautyApi.services
             {
                 booking.bookingStatus = booking.status.Expired;
                 await _bookingRepository.UpdateAsync(booking);
-                
+
                 return new BookingResult("EXPIRED");
             }
 
@@ -288,7 +288,7 @@ namespace sophieBeautyApi.services
 
             return booking.expiryDate;
         }
-        
+
 
         public async Task deleteYearOldBookingsAsync()
         {
@@ -300,6 +300,6 @@ namespace sophieBeautyApi.services
                 throw new Exception("Failed to delete year-old bookings.");
             }
         }
-            
+
     }
 }

@@ -9,7 +9,7 @@ using sophieBeautyApi.services;
 
 namespace sophieBeautyApi.Controllers
 {
-    
+
     [ApiController]
     [Route("[controller]")]
     public class adminController : ControllerBase
@@ -57,7 +57,7 @@ namespace sophieBeautyApi.Controllers
 
             var token = _tokenHandler.generateToken(validAdmin);
 
-            return Ok(new {jwt=token});
+            return Ok(new { jwt = token });
 
 
         }

@@ -34,7 +34,8 @@ if (builder.Environment.IsDevelopment())
         new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
         new DefaultAzureCredential());
 }
-else{
+else
+{
     builder.Configuration.AddAzureKeyVault(
         new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
         new ManagedIdentityCredential("78fdb9b2-214a-4701-b57f-3010da379586"));
@@ -65,14 +66,14 @@ builder.Services.AddScoped<IAvailabilitySlotRepository, AvailabilitySlotReposito
 builder.Services.AddScoped<IAdminRepository, AdminRepositoryMongo>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepositoryMongo>();
 
-builder.Services.AddScoped<ITreatmentService,treatmentService>();
+builder.Services.AddScoped<ITreatmentService, treatmentService>();
 builder.Services.AddScoped<IBookingService, bookingService>();
 builder.Services.AddScoped<IAvailabilitySlotService, availablilitySlotService>();
 builder.Services.AddScoped<jwtTokenHandler>();
 builder.Services.AddScoped<adminService>();
-builder.Services.AddScoped<ICategoryService,categoryService>();
+builder.Services.AddScoped<ICategoryService, categoryService>();
 builder.Services.AddScoped<IEmailService, emailService>();
-builder.Services.AddScoped<IPaymentService, PaymentService>();  
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 
 // background service
@@ -156,7 +157,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseSwagger();
-    app.UseSwaggerUI();
+app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 app.UseRouting();

@@ -9,7 +9,7 @@ public class CategoryServiceTest
 
     private readonly Mock<ICategoryRepository> _categoryRepoMock;
     private readonly ILogger<categoryService> _loggerMock;
-    
+
 
     private readonly categoryService _sut;
 
@@ -140,7 +140,7 @@ public class CategoryServiceTest
     }
 
     [Fact]
-    public async Task delete_null_category_returns_false ()
+    public async Task delete_null_category_returns_false()
     {
         category nullCategory = null;
 

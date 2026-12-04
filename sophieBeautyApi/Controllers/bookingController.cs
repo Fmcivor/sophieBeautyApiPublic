@@ -96,7 +96,7 @@ namespace sophieBeautyApi.Controllers
 
             if (createdBooking.bookingStatus == booking.status.Confirmed)
             {
-                
+
                 createdBooking.appointmentDate = TimeZoneInfo.ConvertTimeFromUtc(createdBooking.appointmentDate, ukZone);
 
                 await _emailService.Send(createdBooking);
@@ -104,9 +104,9 @@ namespace sophieBeautyApi.Controllers
             }
 
 
-            string? clientSecret = await _paymentService.CreatePaymentIntent(createdBooking); 
-            
-            
+            string? clientSecret = await _paymentService.CreatePaymentIntent(createdBooking);
+
+
             if (clientSecret == null)
             {
                 return StatusCode(500, "An error occurred generating a Stripe payment intent");
@@ -116,7 +116,7 @@ namespace sophieBeautyApi.Controllers
             createdBooking.appointmentDate = TimeZoneInfo.ConvertTimeFromUtc(createdBooking.appointmentDate, ukZone);
 
             // return CreatedAtAction(nameof(create), result.Booking.Id);
-            return CreatedAtAction(nameof(create), new { booking = createdBooking, clientSecret = clientSecret});
+            return CreatedAtAction(nameof(create), new { booking = createdBooking, clientSecret = clientSecret });
         }
 
 
@@ -157,7 +157,7 @@ namespace sophieBeautyApi.Controllers
             }
 
 
-            
+
             // return CreatedAtAction(nameof(create), result.Booking.Id);
             return CreatedAtAction(nameof(create), result.Booking);
         }
@@ -300,12 +300,12 @@ namespace sophieBeautyApi.Controllers
             {
                 canRetry = true;
             }
-            
+
 
 
 
             return Ok(canRetry);
-    }
+        }
 
 
         [HttpPut("{bookingId}/markExpired")]
@@ -323,14 +323,15 @@ namespace sophieBeautyApi.Controllers
         {
             _logger.LogInformation("ROUTE ENTERED: get expiry time");
 
-            var expiryTime =await _bookingService.getExpiryTime(bookingId);
-            if(expiryTime == null){
+            var expiryTime = await _bookingService.getExpiryTime(bookingId);
+            if (expiryTime == null)
+            {
                 return NotFound("Booking not found");
             }
 
             expiryTime = expiryTime.Value.AddSeconds(-25);
             return Ok(expiryTime);
-            
+
         }
 
     }

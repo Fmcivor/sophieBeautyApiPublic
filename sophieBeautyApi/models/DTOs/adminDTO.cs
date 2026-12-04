@@ -8,7 +8,7 @@ namespace sophieBeautyApi.Models
 {
     public class adminDTO
     {
-       
+
 
         [Required]
         public string username { get; set; }

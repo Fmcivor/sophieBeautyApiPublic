@@ -44,7 +44,7 @@ namespace sophieBeautyApi.Controllers
             {
                 var treatment = await _treatmentService.create(newTreatment);
                 return CreatedAtAction(nameof(create), treatment);
-                
+
             }
             catch (ArgumentException ex)
             {
@@ -92,7 +92,7 @@ namespace sophieBeautyApi.Controllers
             {
                 return StatusCode(500, $"An error occurred while updating the treatment: {ex.Message}");
             }
-            
+
         }
 
         [Authorize]

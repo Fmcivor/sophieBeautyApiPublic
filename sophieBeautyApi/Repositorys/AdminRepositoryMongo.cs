@@ -31,6 +31,6 @@ namespace sophieBeautyApi.Repositorys
             return account;
         }
 
-        
+
     }
 }
