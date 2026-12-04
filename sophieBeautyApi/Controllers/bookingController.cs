@@ -19,14 +19,17 @@ namespace sophieBeautyApi.Controllers
 
         private readonly IEmailService _emailService;
 
+        private readonly ILogger<bookingController> _logger;
 
 
 
-        public bookingController(IBookingService bookingService, IPaymentService paymentService, IEmailService emailService)
+
+        public bookingController(IBookingService bookingService, IPaymentService paymentService, IEmailService emailService, ILogger<bookingController> logger)
         {
             this._bookingService = bookingService;
             this._paymentService = paymentService;
             this._emailService = emailService;
+            this._logger = logger;
         }
 
 
@@ -34,6 +37,7 @@ namespace sophieBeautyApi.Controllers
         [HttpGet("Allbookings")]
         public async Task<ActionResult> getAll()
         {
+            _logger.LogInformation("ROUTE ENTERED: get all bookings");
             var bookings = await _bookingService.getAll();
 
             return Ok(bookings);
@@ -43,6 +47,8 @@ namespace sophieBeautyApi.Controllers
         [HttpGet("allConfirmedBookings")]
         public async Task<ActionResult> getAllConfirmedBookings()
         {
+            _logger.LogInformation("ROUTE ENTERED: get all confirmed bookings");
+
             var bookings = await _bookingService.getAllConfirmedBookings();
 
             return Ok(bookings);
@@ -51,6 +57,9 @@ namespace sophieBeautyApi.Controllers
         [HttpPost("Create")]
         public async Task<ActionResult> create([FromBody] newBookingDTO newBooking)
         {
+
+            _logger.LogInformation("ROUTE ENTERED: create booking");
+
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
@@ -115,6 +124,10 @@ namespace sophieBeautyApi.Controllers
         [HttpPost("Create-Admin")]
         public async Task<ActionResult> createAdmin([FromBody] newBookingDTO newBooking)
         {
+
+            _logger.LogInformation("ROUTE ENTERED: create booking admin");
+
+
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
@@ -154,7 +167,7 @@ namespace sophieBeautyApi.Controllers
         [HttpPut("Update")]
         public async Task<ActionResult> update([FromBody] booking updatedbooking)
         {
-
+            _logger.LogInformation("ROUTE ENTERED: update booking");
             if (!ModelState.IsValid)
             {
                 return BadRequest(ModelState);
@@ -174,6 +187,9 @@ namespace sophieBeautyApi.Controllers
         [HttpDelete("Delete/{id}")]
         public async Task<ActionResult> delete(string id)
         {
+
+            _logger.LogInformation("ROUTE ENTERED: delete booking");
+
             if (string.IsNullOrEmpty(id))
             {
                 return BadRequest("Id is required.");
@@ -201,6 +217,8 @@ namespace sophieBeautyApi.Controllers
         [HttpGet("canDelete/{id}")]
         public async Task<ActionResult<bool>> canDelete(string id)
         {
+            _logger.LogInformation("ROUTE ENTERED: can delete booking");
+
             if (string.IsNullOrEmpty(id))
             {
                 return BadRequest("Id is required.");
@@ -220,6 +238,7 @@ namespace sophieBeautyApi.Controllers
         [HttpPost("expired")]
         public async Task<ActionResult<bool>> isExpired([FromBody] String bookingId)
         {
+            _logger.LogInformation("ROUTE ENTERED: is booking expired");
 
 
             var result = await _bookingService.isBookingExpired(bookingId);
@@ -239,6 +258,8 @@ namespace sophieBeautyApi.Controllers
         [HttpGet("{bookingId}/bookingStatus")]
         public async Task<ActionResult> bookingStatus(string bookingId)
         {
+            _logger.LogInformation("ROUTE ENTERED: booking status");
+
             var booking = await _bookingService.getById(bookingId);
 
             if (booking == null)
@@ -264,6 +285,8 @@ namespace sophieBeautyApi.Controllers
         [HttpGet("{bookingId}/canRetryPayment")]
         public async Task<ActionResult<bool>> canRetryPayment(string bookingId)
         {
+            _logger.LogInformation("ROUTE ENTERED: can retry payment");
+
             var b = await _bookingService.getById(bookingId);
 
             if (b == null)
@@ -288,13 +311,17 @@ namespace sophieBeautyApi.Controllers
         [HttpPut("{bookingId}/markExpired")]
         public async Task<ActionResult> markExpired(string bookingId)
         {
+            _logger.LogInformation("ROUTE ENTERED: mark booking expired");
+
             await _bookingService.MarkExpiredBookingsAsync();
 
             return Ok();
         }
 
         [HttpGet("{bookingId}/expiryTime")]
-        public async Task<ActionResult> getExpiryTime(String bookingId){
+        public async Task<ActionResult> getExpiryTime(String bookingId)
+        {
+            _logger.LogInformation("ROUTE ENTERED: get expiry time");
 
             var expiryTime =await _bookingService.getExpiryTime(bookingId);
             if(expiryTime == null){
