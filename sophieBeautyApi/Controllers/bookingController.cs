@@ -72,6 +72,8 @@ namespace sophieBeautyApi.Controllers
             {
                 switch (result.Error)
                 {
+                    case "INVALID_TREATMENTS":
+                        return BadRequest("One or more selected treatments are invalid.");
                     case "TAKEN":
                         return BadRequest("TAKEN, Sorry the booking slot has already been taken");
                     case "NO_SLOT":
@@ -140,6 +142,8 @@ namespace sophieBeautyApi.Controllers
             {
                 switch (result.Error)
                 {
+                    case "INVALID_TREATMENTS":
+                        return BadRequest("One or more selected treatments are invalid.");
                     case "TAKEN":
                         return BadRequest("TAKEN, Sorry the booking slot has already been taken");
                     case "NO_SLOT":

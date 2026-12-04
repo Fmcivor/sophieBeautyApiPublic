@@ -7,6 +7,8 @@ using Microsoft.Extensions.Logging;
 
 public class BookingServiceTests
 {
+    private const string ValidTreatmentId = "507f1f77bcf86cd799439011";
+
     private readonly Mock<IBookingRepository> _bookingRepoMock;
     private readonly Mock<IAvailabilitySlotService> _availabilityServiceMock;
     private readonly Mock<ITreatmentService> _treatmentServiceMock;
@@ -48,7 +50,7 @@ public class BookingServiceTests
 
     private static treatment MakeTreatment() => new treatment
     {
-        Id = "t1",
+        Id = ValidTreatmentId,
         name = "facial",
         price = 50,
         duration = 60,
@@ -72,7 +74,7 @@ public class BookingServiceTests
         appointmentDate = DateTime.UtcNow.AddDays(1),
         email = "test@test.com",
         phoneNumber = "07709797855",
-        treatmentIds = new List<string> { "t1" },
+        treatmentIds = new List<string> { ValidTreatmentId },
         payByCard = false
     };
 
@@ -128,6 +130,75 @@ public class BookingServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Booking);
+    }
+
+    [Fact]
+    public async Task create_EmptyTreatmentIds_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds = new List<string>();
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task create_MalformedTreatmentId_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds = new List<string> { "not-an-object-id" };
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task create_DuplicateTreatmentIds_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds.Add(ValidTreatmentId.ToUpperInvariant());
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task create_UnresolvedTreatmentId_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds.Add("507f1f77bcf86cd799439012");
+        _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
+            .ReturnsAsync(new List<treatment> { MakeTreatment() });
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _availabilityServiceMock.Verify(
+            s => s.bookingWithinAvailabilitySlot(It.IsAny<DateTime>(), It.IsAny<int>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task createBookingAdmin_EmptyTreatmentIds_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds = new List<string>();
+
+        var result = await _sut.createBookingAdmin(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
     }
 
     [Fact]

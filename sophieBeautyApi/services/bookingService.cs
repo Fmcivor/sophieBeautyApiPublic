@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using Microsoft.AspNetCore.Http.HttpResults;
 using MongoDB.Driver;
 using sophieBeautyApi.Models;
@@ -62,7 +63,11 @@ namespace sophieBeautyApi.services
 
         public async Task<BookingResult> create(newBookingDTO newBooking)
         {
-            var treatments = await _treatmentService.getListByIds(newBooking.treatmentIds);
+            var treatments = await getRequestedTreatments(newBooking.treatmentIds);
+            if (treatments == null)
+            {
+                return new BookingResult("INVALID_TREATMENTS");
+            }
 
             List<string> treatmentNames = new List<string>();
             int duration = 0;
@@ -129,7 +134,11 @@ namespace sophieBeautyApi.services
 
         public async Task<BookingResult> createBookingAdmin(newBookingDTO newBooking)
         {
-            var treatments = await _treatmentService.getListByIds(newBooking.treatmentIds);
+            var treatments = await getRequestedTreatments(newBooking.treatmentIds);
+            if (treatments == null)
+            {
+                return new BookingResult("INVALID_TREATMENTS");
+            }
 
 
             List<string> treatmentNames = new List<string>();
@@ -188,6 +197,28 @@ namespace sophieBeautyApi.services
 
 
         }
+
+        private async Task<List<treatment>?> getRequestedTreatments(List<string>? treatmentIds)
+        {
+            if (treatmentIds == null
+                || treatmentIds.Count == 0
+                || treatmentIds.Any(id => string.IsNullOrWhiteSpace(id) || !ObjectId.TryParse(id, out _))
+                || treatmentIds.Distinct(StringComparer.OrdinalIgnoreCase).Count() != treatmentIds.Count)
+            {
+                _logger.LogWarning("Booking creation rejected because treatment IDs are empty, malformed, or duplicated.");
+                return null;
+            }
+
+            var treatments = (await _treatmentService.getListByIds(treatmentIds)).ToList();
+            if (treatments.Count != treatmentIds.Count)
+            {
+                _logger.LogWarning("Booking creation rejected because one or more treatment IDs were not found.");
+                return null;
+            }
+
+            return treatments;
+        }
+
         public async Task<booking?> getById(string id)
         {
             return await _bookingRepository.GetByIdAsync(id);
