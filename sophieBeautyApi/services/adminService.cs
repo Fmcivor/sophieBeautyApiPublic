@@ -78,19 +78,5 @@ namespace sophieBeautyApi.services
         }
 
 
-        public async Task remindBookings()
-        {
-            var bookings = await _bookingService.getNextDayBookings(DateTime.UtcNow);
-            foreach (var booking in bookings)
-            {
-                if (booking.reminderSent == false)
-                {
-
-                await _emailService.sendReminder(booking);
-                await _bookingService.markReminderSent(booking);
-                }
-            }
-        }
-
     }
 }

@@ -216,56 +216,6 @@ namespace sophieBeautyApi.Controllers
             return Ok(true);
         }
 
-        [Authorize]
-        [HttpPost("todaysAppts")]
-        public async Task<ActionResult<IEnumerable<booking>>> todaysBookings([FromBody] DateTime today)
-        {
-            var bookingsToday = await _bookingService.getTodaysBooking(today);
-
-            if (bookingsToday.Any() == false)
-            {
-                return NotFound();
-            }
-
-
-            return Ok(bookingsToday);
-        }
-
-
-        [Authorize]
-        [HttpPost("upcomingAppts")]
-        public async Task<ActionResult<IEnumerable<booking>>> upcomingBookings([FromBody] DateTime today)
-        {
-            var upcomingBookings = await _bookingService.getUpcomingBookings(today);
-
-            if (upcomingBookings.Any() == false)
-            {
-                return NotFound();
-            }
-
-            return Ok(upcomingBookings);
-
-        }
-
-        [Authorize]
-        [HttpPost("lastWeeksRevenue")]
-        public async Task<ActionResult<int>> weekRevenue([FromBody] DateTime today)
-        {
-            var revenue = await _bookingService.getWeeklyRevenue(today);
-
-            return Ok(revenue);
-        }
-
-        [Authorize]
-        [HttpPost("lastMonthsRevenue")]
-        public async Task<ActionResult<int>> monthRevenue([FromBody] DateTime today)
-        {
-            var revenue = await _bookingService.getMonthlyRevenue(today);
-
-            return Ok(revenue);
-        }
-
-
 
         [HttpPost("expired")]
         public async Task<ActionResult<bool>> isExpired([FromBody] String bookingId)
