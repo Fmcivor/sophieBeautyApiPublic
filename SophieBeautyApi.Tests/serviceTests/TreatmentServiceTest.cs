@@ -6,6 +6,9 @@ using sophieBeautyApi.ServiceInterfaces;
 using Microsoft.Extensions.Logging;
 public class TreatmentServiceTests
 {
+    private const string ExistingTreatmentId = "507f1f77bcf86cd799439011";
+    private const string OtherTreatmentId = "507f1f77bcf86cd799439012";
+
     private readonly Mock<ITreatmentRepository> _repoMock;
     private readonly Mock<ICategoryService> _categoryServiceMock;
     private readonly ILogger<treatmentService> _loggerMock;
@@ -20,7 +23,7 @@ public class TreatmentServiceTests
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-    private static treatment MakeTreatment(string id = "tr1") => new treatment
+    private static treatment MakeTreatment(string id = ExistingTreatmentId) => new treatment
     {
         Id = id,
         name = "facial",
@@ -101,7 +104,7 @@ public class TreatmentServiceTests
     {
         var treatment = MakeTreatment();
         _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(new List<treatment> { treatment });
+            .ReturnsAsync(new List<treatment> { MakeTreatment(OtherTreatmentId) });
 
         _categoryServiceMock.Setup(c => c.getAll())
             .ReturnsAsync(new List<category> { new category("test Category") });
@@ -139,6 +142,8 @@ public class TreatmentServiceTests
     {
         var treatment = MakeTreatment();
 
+        _repoMock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<treatment> { treatment });
         _repoMock.Setup(r => r.UpdateAsync(treatment))
             .ReturnsAsync(true);
         _categoryServiceMock.Setup(c => c.getAll())
@@ -152,25 +157,26 @@ public class TreatmentServiceTests
     [Fact]
     public async Task update_TreatmentNotFound_ReturnsFalse()
     {
-        var treatment = MakeTreatment("notreal");
-        _repoMock.Setup(r => r.UpdateAsync(treatment))
-            .ReturnsAsync(false);
+        var treatment = MakeTreatment(OtherTreatmentId);
+        _repoMock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<treatment>());
         _categoryServiceMock.Setup(c => c.getAll())
             .ReturnsAsync(new List<category> { new category("test Category") });
 
         var result = await _sut.update(treatment);
 
         Assert.False(result);
+        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<treatment>()), Times.Never);
     }
 
 
     [Fact]
-    public async Task update_InvalidTreatment_ThrowsArgumentException()
+    public async Task update_DuplicateName_ThrowsArgumentException()
     {
-        var treatment = MakeTreatment();
+        var existingTreatment = MakeTreatment();
+        var treatment = MakeTreatment(OtherTreatmentId);
         _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(new List<treatment> { treatment });
-
+            .ReturnsAsync(new List<treatment> { existingTreatment, treatment });
         _categoryServiceMock.Setup(c => c.getAll())
             .ReturnsAsync(new List<category> { new category("test Category") });
 
@@ -178,9 +184,56 @@ public class TreatmentServiceTests
     }
 
     [Fact]
+    public async Task update_ExistingNameIsNotDuplicate_UpdatesTreatment()
+    {
+        var treatment = MakeTreatment();
+        _repoMock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<treatment> { MakeTreatment() });
+        _repoMock.Setup(r => r.UpdateAsync(treatment))
+            .ReturnsAsync(true);
+        _categoryServiceMock.Setup(c => c.getAll())
+            .ReturnsAsync(new List<category> { new category("test Category") });
+
+        var result = await _sut.update(treatment);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task create_InvalidPrice_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment();
+        treatment.price = 501;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.create(treatment));
+        _repoMock.Verify(r => r.CreateAsync(It.IsAny<treatment>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task update_ZeroDuration_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment();
+        treatment.duration = 0;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.update(treatment));
+        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<treatment>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task update_InvalidId_ThrowsArgumentException()
+    {
+        var treatment = MakeTreatment("not-an-object-id");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.update(treatment));
+        _repoMock.Verify(r => r.UpdateAsync(It.IsAny<treatment>()), Times.Never);
+    }
+
+    [Fact]
     public async Task update_InvalidCategory_ThrowsArgumentException()
     {
         var treatment = MakeTreatment();
+        _repoMock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<treatment> { MakeTreatment() });
         _categoryServiceMock.Setup(c => c.getAll())
             .ReturnsAsync(new List<category> { new category("other Category") });
 

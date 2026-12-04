@@ -72,7 +72,7 @@ namespace sophieBeautyApi.Controllers
 
             if (updatedTreatment.Id == null)
             {
-                return NotFound();
+                return BadRequest("A treatment ID is required.");
             }
 
             try
@@ -80,7 +80,7 @@ namespace sophieBeautyApi.Controllers
                 bool succeeded = await _treatmentService.update(updatedTreatment);
                 if (!succeeded)
                 {
-                    return StatusCode(500, "An internal error occurred while updating the treatment.");
+                    return NotFound();
                 }
                 return Ok();
             }

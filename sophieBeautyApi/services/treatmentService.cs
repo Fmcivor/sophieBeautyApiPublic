@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
@@ -31,18 +33,19 @@ namespace sophieBeautyApi.services
 
         public async Task<treatment> create(treatment newTreatment)
         {
+            validateAndNormalizeTreatment(newTreatment);
 
             _logger.LogInformation("Validating new treatment data.");
 
             var categories = await _categoryService.getAll();
-            if (!categories.Any(c => c.name.ToLower() == newTreatment.type.ToLower()))
+            if (!categories.Any(c => string.Equals(c.name?.Trim(), newTreatment.type, StringComparison.OrdinalIgnoreCase)))
             {
                 _logger.LogWarning("Invalid category: {Category}", newTreatment.type);
                 throw new ArgumentException($"Invalid category: {newTreatment.type}");
             }
 
             var treatments = await _treatmentRepository.GetAllAsync();
-            if (treatments.Any(t => t.name.ToLower() == newTreatment.name.ToLower()))
+            if (treatments.Any(t => string.Equals(t.name?.Trim(), newTreatment.name, StringComparison.OrdinalIgnoreCase)))
             {
                 _logger.LogWarning("Duplicate treatment: {Name}", newTreatment.name);
                 throw new ArgumentException($"Duplicate treatment: {newTreatment.name}");
@@ -62,18 +65,31 @@ namespace sophieBeautyApi.services
 
         public async Task<bool> update(treatment updatedTreatment)
         {
+            validateAndNormalizeTreatment(updatedTreatment);
+
+            if (string.IsNullOrWhiteSpace(updatedTreatment.Id) || !ObjectId.TryParse(updatedTreatment.Id, out _))
+            {
+                throw new ArgumentException("A valid treatment ID is required.");
+            }
+
             _logger.LogInformation("Updating treatment: {Id}", updatedTreatment.Id);
 
             var treatments = await _treatmentRepository.GetAllAsync();
-            var categories = await _categoryService.getAll();
+            if (!treatments.Any(t => string.Equals(t.Id, updatedTreatment.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
 
-            if (treatments.Any(t => t.name.ToLower() == updatedTreatment.name.ToLower()))
+            if (treatments.Any(t =>
+                    !string.Equals(t.Id, updatedTreatment.Id, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(t.name?.Trim(), updatedTreatment.name, StringComparison.OrdinalIgnoreCase)))
             {
                 _logger.LogWarning("Duplicate treatment name: {Name}", updatedTreatment.name);
                 throw new ArgumentException($"Duplicate treatment name: {updatedTreatment.name}");
             }
 
-            if (!categories.Any(c => c.name.ToLower() == updatedTreatment.type.ToLower()))
+            var categories = await _categoryService.getAll();
+            if (!categories.Any(c => string.Equals(c.name?.Trim(), updatedTreatment.type, StringComparison.OrdinalIgnoreCase)))
             {
                 _logger.LogWarning("Invalid category: {Category}", updatedTreatment.type);
                 throw new ArgumentException($"Invalid category: {updatedTreatment.type}");
@@ -82,6 +98,24 @@ namespace sophieBeautyApi.services
 
             var result = await _treatmentRepository.UpdateAsync(updatedTreatment);
             return result;
+        }
+
+        private static void validateAndNormalizeTreatment(treatment treatment)
+        {
+            treatment.name = treatment.name?.Trim() ?? string.Empty;
+            treatment.type = treatment.type?.Trim() ?? string.Empty;
+            treatment.description = treatment.description?.Trim() ?? string.Empty;
+
+            var validationResults = new List<ValidationResult>();
+            if (!Validator.TryValidateObject(
+                    treatment,
+                    new ValidationContext(treatment),
+                    validationResults,
+                    validateAllProperties: true))
+            {
+                var errors = string.Join(" ", validationResults.Select(result => result.ErrorMessage));
+                throw new ArgumentException(errors);
+            }
         }
 
         public async Task<bool> delete(string id)
