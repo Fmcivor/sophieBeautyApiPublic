@@ -26,11 +26,20 @@ var builder = WebApplication.CreateBuilder(args);
 // add logging
 builder.Logging.AddAzureWebAppDiagnostics();
 
-    // Azure Key Vault
+// Azure Key Vault
+
+if (builder.Environment.IsDevelopment())
+{
     builder.Configuration.AddAzureKeyVault(
         new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
-        new ManagedIdentityCredential("78fdb9b2-214a-4701-b57f-3010da379586")
-    );
+        new DefaultAzureCredential());
+}
+else{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
+        new ManagedIdentityCredential("78fdb9b2-214a-4701-b57f-3010da379586"));
+}
+
 
 StripeConfiguration.ApiKey = builder.Configuration["StripeSecretKey"]
     ?? throw new InvalidOperationException("Stripe secret key is not configured.");
