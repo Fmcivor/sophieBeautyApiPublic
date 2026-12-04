@@ -13,3 +13,9 @@ if ! dotnet format whitespace "$solution" --verify-no-changes; then
     echo "Formatting check failed. Run 'dotnet format whitespace $solution', review the changes, and stage them before committing." >&2
     exit 1
 fi
+
+echo "Running Tests..."
+if ! dotnet test "$solution" --no-build --verbosity normal; then
+    echo "Tests failed. Please fix the issues before committing." >&2
+    exit 1
+fi
