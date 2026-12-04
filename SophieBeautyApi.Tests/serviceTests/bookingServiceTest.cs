@@ -13,6 +13,7 @@ public class BookingServiceTests
     private readonly Mock<IEmailService> _emailServiceMock;
     private readonly ILogger<bookingService> _loggerMock;
     private readonly bookingService _sut;
+    private readonly Mock<ILogger<bookingService>> _loggerMockObject;
 
     public BookingServiceTests()
     {
@@ -26,7 +27,8 @@ public class BookingServiceTests
             _bookingRepoMock.Object,
             _availabilityServiceMock.Object,
             _treatmentServiceMock.Object,
-            _emailServiceMock.Object
+            _emailServiceMock.Object,
+            _loggerMock
         );
     }
 

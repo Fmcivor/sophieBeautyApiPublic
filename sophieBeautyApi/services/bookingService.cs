@@ -14,13 +14,16 @@ namespace sophieBeautyApi.services
         private readonly ITreatmentService _treatmentService;
         private readonly IEmailService _emailService;
 
+        private readonly ILogger<bookingService> _logger;
+
         public bookingService(IBookingRepository bookingRepository, IAvailabilitySlotService availabilitySlotService, ITreatmentService treatmentService,
-        IEmailService emailService)
+        IEmailService emailService, ILogger<bookingService> logger)
         {
             this._bookingRepository = bookingRepository;
             this._availabilityService = availabilitySlotService;
             this._treatmentService = treatmentService;
             this._emailService = emailService;
+            this._logger = logger;
         }
 
         public async Task<IEnumerable<booking>> getAll()
@@ -28,7 +31,11 @@ namespace sophieBeautyApi.services
             var bookings = await _bookingRepository.GetAllAsync();
 
 
+            _logger.LogInformation("Retrieved {Count} bookings from the database.", bookings.Count());
+
             var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+
+            _logger.LogInformation("Converting booking appointment dates to UK time zone.");
             foreach (var b in bookings)
             {
                 b.appointmentDate = TimeZoneInfo.ConvertTimeFromUtc(b.appointmentDate, ukZone);
@@ -41,7 +48,10 @@ namespace sophieBeautyApi.services
         {
             var bookings = await _bookingRepository.GetAllConfirmedBookingsAsync();
 
+            _logger.LogInformation("Retrieved {Count} confirmed bookings from the database.", bookings.Count());
+
             var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            _logger.LogInformation("Converting confirmed booking appointment dates to UK time zone.");
             foreach (var b in bookings)
             {
                 b.appointmentDate = TimeZoneInfo.ConvertTimeFromUtc(b.appointmentDate, ukZone);
@@ -58,6 +68,8 @@ namespace sophieBeautyApi.services
             int duration = 0;
             int price = 0;
 
+            _logger.LogInformation("Calculating total duration and price for the new booking.");
+
             foreach (var t in treatments)
             {
                 treatmentNames.Add(t.name);
@@ -66,6 +78,8 @@ namespace sophieBeautyApi.services
             }
 
             duration = (int)(Math.Ceiling(duration / 30.0) * 30);
+
+            _logger.LogInformation("Total duration: {Duration} minutes, Total price: {Price} for the new booking.", duration, price);
 
             bool paid = false;
             if (newBooking.payByCard)
@@ -81,12 +95,14 @@ namespace sophieBeautyApi.services
 
             if (!withinAvailableTimeSlot)
             {
+                _logger.LogWarning("The requested booking time slot is already taken.");
                 return new BookingResult("TAKEN");
             }
 
             if (booking.cost < 2)
             {
                 // expirytime doesn't matter due to status
+                _logger.LogInformation("Booking cost is less than 2, Deposit is not required. Setting booking status to Confirmed.");
                 booking.bookingStatus = booking.status.Confirmed;
             }
 
@@ -97,13 +113,16 @@ namespace sophieBeautyApi.services
                 // Null check
                 if (created == null)
                 {
+                    _logger.LogError("500 Internal Server Error: Failed to create booking in the database.");
                     return new BookingResult("SERVER_ERROR");
                 }
 
+                _logger.LogInformation("Booking created successfully.");
                 return new BookingResult(created);
             }
             catch (Exception)
             {
+                _logger.LogError("500 Internal Server Error: Exception occurred while creating booking.");
                 return new BookingResult("SERVER_ERROR");
             }
         }
@@ -126,6 +145,8 @@ namespace sophieBeautyApi.services
 
             duration = (int)(Math.Ceiling(duration / 30.0) * 30);
 
+            _logger.LogInformation("Calculating total duration and price for the new booking (Admin). Total duration: {Duration} minutes, Total price: {Price}.", duration, price);
+
             bool paid = false;
             if (newBooking.payByCard)
             {
@@ -140,6 +161,7 @@ namespace sophieBeautyApi.services
 
             if (!withinAvailableTimeSlot)
             {
+                _logger.LogWarning("The requested booking time slot is already taken.");
                 return new BookingResult("TAKEN");
             }
 
@@ -150,15 +172,16 @@ namespace sophieBeautyApi.services
                 // Null check
                 if (created == null)
                 {
+                    _logger.LogError("500 Internal Server Error: Failed to create booking in the database.");
                     return new BookingResult("SERVER_ERROR");
                 }
 
-                // await _emailService.Send(created);
-
+                _logger.LogInformation("Booking created successfully (Admin).");
                 return new BookingResult(created);
             }
             catch (Exception)
             {
+                _logger.LogError("500 Internal Server Error: Exception occurred while creating booking (Admin).");
                 return new BookingResult("SERVER_ERROR");
             }
 
@@ -174,6 +197,7 @@ namespace sophieBeautyApi.services
         {
             if (updatedBooking.Id == null)
             {
+                _logger.LogWarning("Update failed: Booking ID is null.");
                 return false;
             }
 
@@ -188,11 +212,13 @@ namespace sophieBeautyApi.services
 
             if (booking == null)
             {
+                _logger.LogWarning("User cannot delete booking: Booking not found.");
                 return false;
             }
 
             if (booking.appointmentDate < DateTime.UtcNow)
             {
+                _logger.LogWarning("User cannot delete booking: Booking is in the past.");
                 return false;
             }
 
@@ -206,11 +232,13 @@ namespace sophieBeautyApi.services
 
             if (booking == null)
             {
+                _logger.LogWarning("Delete failed: Booking not found.");
                 return new BookingResult("NOT_FOUND");
             }
 
             if (booking.appointmentDate < DateTime.UtcNow && booking.bookingStatus == booking.status.Confirmed)
             {
+                _logger.LogWarning("Delete failed: Cannot delete a confirmed booking that is in the past.");
                 return new BookingResult("CANNOT_DELETE_CONFIRMED_BOOKING");
             }
 
@@ -218,6 +246,7 @@ namespace sophieBeautyApi.services
 
             if (!succeeded)
             {
+                _logger.LogError("500 Internal Server Error: Failed to delete booking from the database.");
                 return new BookingResult("SERVER_ERROR");
             }
 
@@ -230,28 +259,30 @@ namespace sophieBeautyApi.services
         public async Task<BookingResult> isBookingExpired(string bookingId)
         {
 
-
-
             var booking = await _bookingRepository.GetByIdAsync(bookingId);
 
             if (booking == null)
             {
+                _logger.LogWarning("Booking not found for ID: {BookingId}.", bookingId);
                 return new BookingResult("NOT_FOUND");
             }
 
             if (booking.bookingStatus != booking.status.DepositPending)
             {
+                _logger.LogInformation("Booking with ID: {BookingId} is not in DepositPending status. Current status: {Status}.", bookingId, booking.bookingStatus);
                 return new BookingResult("NOT_EXPIRED");
             }
 
             if (DateTime.UtcNow > booking.expiryDate.AddSeconds(-25) && booking.bookingStatus == booking.status.DepositPending)
             {
+                _logger.LogInformation("Booking with ID: {BookingId} has expired. Updating status to Expired.", bookingId);
                 booking.bookingStatus = booking.status.Expired;
                 await _bookingRepository.UpdateAsync(booking);
 
                 return new BookingResult("EXPIRED");
             }
 
+            _logger.LogInformation("Booking with ID: {BookingId} is not expired. Current time: {CurrentTime}, Expiry time: {ExpiryTime}.", bookingId, DateTime.UtcNow, booking.expiryDate);
             return new BookingResult("NOT_EXPIRED");
         }
 
@@ -260,6 +291,7 @@ namespace sophieBeautyApi.services
         {
             var expiredBookings = await _bookingRepository.GetExpiredBookingsAsync(DateTime.UtcNow);
 
+            _logger.LogInformation("Found {Count} expired bookings to mark as Expired.", expiredBookings.Count());
             foreach (var booking in expiredBookings)
             {
                 booking.bookingStatus = booking.status.Expired;
@@ -271,6 +303,7 @@ namespace sophieBeautyApi.services
         {
             var oldExpiredBookings = await _bookingRepository.getOldExpiredBookingsAsync(DateTime.UtcNow.AddDays(-2));
 
+            _logger.LogInformation("Found {Count} old expired bookings to delete.", oldExpiredBookings.Count());
             foreach (var booking in oldExpiredBookings)
             {
                 await _bookingRepository.DeleteAsync(booking.Id!);
@@ -283,6 +316,7 @@ namespace sophieBeautyApi.services
 
             if (booking == null)
             {
+                _logger.LogWarning("Booking not found for ID: {BookingId}.", bookingId);
                 return null;
             }
 
@@ -295,8 +329,10 @@ namespace sophieBeautyApi.services
             var cutoffDate = DateTime.UtcNow.AddYears(-1);
             bool result = await _bookingRepository.deleteOldBookingsAsync(cutoffDate);
 
+            _logger.LogInformation("Attempted to delete bookings older than {CutoffDate}. Success: {Result}.", cutoffDate, result);
             if (!result)
             {
+                _logger.LogError("Failed to delete bookings older than {CutoffDate}.", cutoffDate);
                 throw new Exception("Failed to delete year-old bookings.");
             }
         }
