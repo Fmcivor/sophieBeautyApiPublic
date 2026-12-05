@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using MongoDB.Driver;
 using MongoDB.Driver.Search;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.ServiceInterfaces;
 using sophieBeautyApi.services;
@@ -94,7 +95,7 @@ namespace sophieBeautyApi.Controllers
             //remove 25 seconds from expiray time
 
             // determine if booking requires deposit
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+            var ukZone = TimeZones.Uk;
 
             if (createdBooking.bookingStatus == booking.status.Confirmed)
             {

@@ -1,6 +1,7 @@
 using MongoDB.Bson;
 using Microsoft.AspNetCore.Http.HttpResults;
 using MongoDB.Driver;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.ServiceInterfaces;
@@ -34,7 +35,7 @@ namespace sophieBeautyApi.services
 
             _logger.LogInformation("Retrieved {Count} bookings from the database.", bookings.Count());
 
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+            var ukZone = TimeZones.Uk;
 
             _logger.LogInformation("Converting booking appointment dates to UK time zone.");
             foreach (var b in bookings)
@@ -51,7 +52,7 @@ namespace sophieBeautyApi.services
 
             _logger.LogInformation("Retrieved {Count} confirmed bookings from the database.", bookings.Count());
 
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+            var ukZone = TimeZones.Uk;
             _logger.LogInformation("Converting confirmed booking appointment dates to UK time zone.");
             foreach (var b in bookings)
             {

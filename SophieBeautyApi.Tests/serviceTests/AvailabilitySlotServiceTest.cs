@@ -1,4 +1,5 @@
 using Moq;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.services;
@@ -42,7 +43,7 @@ public class AvailabilitySlotServiceTests
     );
 
     private static readonly TimeZoneInfo UkZone =
-        TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        TimeZones.Uk;
 
     private static DateTime UkToUtc(int year, int month, int day, int hour, int minute) =>
         TimeZoneInfo.ConvertTimeToUtc(

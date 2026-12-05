@@ -1,4 +1,5 @@
 using MongoDB.Driver;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 
@@ -27,7 +28,7 @@ namespace sophieBeautyApi.Repositorys
 
         public async Task<bool> BookingWithinAvailabilitySlotAsync(DateTime apptTime)
         {
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+            var ukZone = TimeZones.Uk;
 
             var bookingUkFullDate = TimeZoneInfo.ConvertTimeFromUtc(apptTime, ukZone);
 

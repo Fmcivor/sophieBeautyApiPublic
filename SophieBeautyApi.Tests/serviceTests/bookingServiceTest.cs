@@ -1,4 +1,5 @@
 using Moq;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.ServiceInterfaces;
@@ -89,7 +90,7 @@ public class BookingServiceTests
 
         var result = await _sut.getAll();
 
-        var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        var ukZone = TimeZones.Uk;
         var expected = TimeZoneInfo.ConvertTimeFromUtc(utcDate, ukZone);
 
         Assert.Single(result);

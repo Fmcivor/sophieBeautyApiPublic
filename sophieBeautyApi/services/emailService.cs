@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using MongoDB.Driver;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.ServiceInterfaces;
 
@@ -36,7 +37,7 @@ namespace sophieBeautyApi.services
                 var filePath = Path.Combine(AppContext.BaseDirectory, "BookingConfirmation.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(newBooking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -97,7 +98,7 @@ namespace sophieBeautyApi.services
                 var filePath = Path.Combine(AppContext.BaseDirectory, "bookingCancelled.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(cancelledBooking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -156,7 +157,7 @@ namespace sophieBeautyApi.services
                 var filePath = Path.Combine(AppContext.BaseDirectory, "bookingReminder.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(booking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -213,7 +214,7 @@ namespace sophieBeautyApi.services
                 var filePath = Path.Combine(AppContext.BaseDirectory, "bookingNotification.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(newBooking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
