@@ -6,13 +6,10 @@ namespace sophieBeautyApi.Repositorys
 {
     public class CategoryRepositoryMongo : ICategoryRepository
     {
-        private MongoClient _mongoClient;
-        private IMongoCollection<category> categoryTable;
+        private readonly IMongoCollection<category> categoryTable;
 
-        public CategoryRepositoryMongo(MongoClient mongoClient)
+        public CategoryRepositoryMongo(IMongoDatabase database)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("SophieBeauty");
             categoryTable = database.GetCollection<category>("categories");
         }
 

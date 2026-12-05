@@ -32,7 +32,7 @@ namespace sophieBeautyApi.Controllers
         // [HttpPost("create-payment-intent")]
         // public async Task<IActionResult> CreatePaymentIntent([FromBody] string bookingId)
         // {
-        //     TimeZoneInfo timeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+        //     TimeZoneInfo timeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
         //     booking? booking = null;
 
@@ -53,7 +53,7 @@ namespace sophieBeautyApi.Controllers
 
         //         int depositDue = (int)Math.Round(booking.cost * 0.25);
 
-                
+
         //         if (depositDue <= 0)
         //         {
         //             try
@@ -72,7 +72,7 @@ namespace sophieBeautyApi.Controllers
 
         //             await _emailService.Send(booking);
         //             booking.appointmentDate = TimeZoneInfo.ConvertTimeFromUtc(booking.appointmentDate, timeZoneInfo);
-                    
+
         //             return Ok(new
         //             {
         //                 clientSecret = (string?)null,
@@ -80,7 +80,7 @@ namespace sophieBeautyApi.Controllers
         //             });
         //         }
 
-                
+
         //         var options = new PaymentIntentCreateOptions
         //         {
         //             Amount = depositDue * 100,

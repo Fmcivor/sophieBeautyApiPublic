@@ -7,12 +7,9 @@ namespace sophieBeautyApi.Repositorys
     public class BookingRepositoryMongo : IBookingRepository
     {
         private readonly IMongoCollection<booking> bookingsTable;
-        private readonly MongoClient _mongoClient;
 
-        public BookingRepositoryMongo(MongoClient mongoClient)
+        public BookingRepositoryMongo(IMongoDatabase database)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("SophieBeauty");
             bookingsTable = database.GetCollection<booking>("bookings");
         }
 

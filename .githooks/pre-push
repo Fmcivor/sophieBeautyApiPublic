@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+solution="sophieBeautyApi.sln"
+
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "Error: .NET SDK is required to check formatting." >&2
+    exit 1
+fi
+
+echo "Checking formatting for the full solution..."
+if ! dotnet format whitespace "$solution" --verify-no-changes; then
+    echo "Formatting check failed. Run 'dotnet format whitespace $solution', review the changes, and stage them before committing." >&2
+    exit 1
+fi
+
+echo "Running Tests..."
+if ! dotnet test "$solution" --no-build --verbosity normal; then
+    echo "Tests failed. Please fix the issues before committing." >&2
+    exit 1
+fi

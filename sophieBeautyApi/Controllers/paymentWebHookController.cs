@@ -50,7 +50,7 @@ namespace sophieBeautyApi
                     var bookingId = paymentIntent.Metadata["bookingId"];
                     var booking = await bookingRepository.GetByIdAsync(bookingId);
 
-                    await handlePaymentFailed(booking,paymentIntent);
+                    await handlePaymentFailed(booking, paymentIntent);
                     return Ok();
                 }
                 else if (stripeEvent.Type == EventTypes.PaymentIntentRequiresAction)
@@ -121,7 +121,7 @@ namespace sophieBeautyApi
 
             await bookingRepository.UpdateAsync(booking);
 
-            
+
         }
 
         private async Task handlePaymentFailed(booking booking, PaymentIntent intent)
@@ -147,7 +147,7 @@ namespace sophieBeautyApi
 
             await bookingRepository.UpdateAsync(booking);
 
-           
+
 
         }
 

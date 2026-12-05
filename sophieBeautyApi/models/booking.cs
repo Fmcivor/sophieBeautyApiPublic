@@ -18,7 +18,7 @@ namespace sophieBeautyApi.Models
         public string customerName { get; set; }
 
         [Required]
-        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$",ErrorMessage ="Email not of valid format.")]
+        [RegularExpression(@"^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$", ErrorMessage = "Email not of valid format.")]
         public string email { get; set; }
 
 
@@ -33,7 +33,7 @@ namespace sophieBeautyApi.Models
         public List<string> treatmentNames { get; set; }
 
         [Required]
-        public int duration {get; set;}
+        public int duration { get; set; }
 
         [Required]
         public int cost { get; set; }
@@ -51,22 +51,22 @@ namespace sophieBeautyApi.Models
 
         [Required]
         public bool reminderSent { get; set; }
-        
+
         [Required]
         public int remainingPayment { get; set; }
 
         //Stripe fields
         [Required]
         public DateTime expiryDate { get; set; } = DateTime.UtcNow.AddMinutes(5).AddSeconds(60);
-        
+
 
         public String? stripePaymentId { get; set; }
 
 
-        
+
         public enum status
         {
-            
+
             Confirmed,
             Completed,
             DepositPending,
@@ -101,10 +101,10 @@ namespace sophieBeautyApi.Models
             this.bookingStatus = bookingStatus;
             this.reminderSent = false;
             this.phoneNumber = phoneNumber;
-            this.remainingPayment = cost - (int) Math.Round(cost * 0.25);
+            this.remainingPayment = cost - (int)Math.Round(cost * 0.25);
         }
 
-        
+
 
     }
 }

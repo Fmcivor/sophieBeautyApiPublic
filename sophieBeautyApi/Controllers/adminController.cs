@@ -9,7 +9,7 @@ using sophieBeautyApi.services;
 
 namespace sophieBeautyApi.Controllers
 {
-    
+
     [ApiController]
     [Route("[controller]")]
     public class adminController : ControllerBase
@@ -24,7 +24,7 @@ namespace sophieBeautyApi.Controllers
         }
 
 
-        // [Authorize]
+
         // [HttpPost("register")]
         // public async Task<ActionResult> register(adminDTO registerDto)
         // {
@@ -57,17 +57,7 @@ namespace sophieBeautyApi.Controllers
 
             var token = _tokenHandler.generateToken(validAdmin);
 
-            // var cookieOptions = new CookieOptions
-            // {
-            //     HttpOnly = true,
-            //     Secure = true,
-            //     SameSite = SameSiteMode.None,
-            //     Expires = DateTime.UtcNow.AddHours(2)
-            // };
-
-            // HttpContext.Response.Cookies.Append("jwt", token, cookieOptions);
-
-            return Ok(new {jwt=token});
+            return Ok(new { jwt = token });
 
 
         }
@@ -80,13 +70,5 @@ namespace sophieBeautyApi.Controllers
             return Ok(true);
         }
 
-
-        [Authorize]
-        [HttpPost("remindBookings")]
-        public async Task<ActionResult> remindBookings()
-        {
-            await _adminService.remindBookings();
-            return Ok();
-        }
     }
 }

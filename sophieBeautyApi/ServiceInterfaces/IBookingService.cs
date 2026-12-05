@@ -14,21 +14,10 @@ namespace sophieBeautyApi.ServiceInterfaces
 
         Task<bool> update(booking updatedBooking);
 
-        Task<bool> markReminderSent(booking updatedBooking);
-
         Task<bool> userCanDeleteBooking(string bookingId);
 
         Task<BookingResult> delete(string id);
 
-        Task<IEnumerable<booking>> getTodaysBooking(DateTime date);
-
-        Task<IEnumerable<booking>> getUpcomingBookings(DateTime date);
-
-        Task<IEnumerable<booking>> getNextDayBookings(DateTime date);
-
-        Task<int> getWeeklyRevenue(DateTime date);
-
-        Task<int> getMonthlyRevenue(DateTime date);
 
         Task<BookingResult> isBookingExpired(string bookingId);
 

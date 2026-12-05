@@ -12,13 +12,15 @@ using sophieBeautyApi.ServiceInterfaces;
 
 namespace sophieBeautyApi.services
 {
-    public class categoryService: ICategoryService
+    public class categoryService : ICategoryService
     {
         private readonly ICategoryRepository _categoryRepository;
+        private readonly ILogger<ICategoryService> _logger;
 
-        public categoryService(ICategoryRepository categoryRepository)
+        public categoryService(ICategoryRepository categoryRepository, ILogger<ICategoryService> logger)
         {
             this._categoryRepository = categoryRepository;
+            this._logger = logger;
         }
 
 
@@ -35,20 +37,24 @@ namespace sophieBeautyApi.services
             var all = await getAll();
             if (all.Any(cat => cat.name.ToLower() == name.ToLower()))
             {
+                _logger.LogWarning("Category name already exists");
                 return null;
             }
 
             category categoryToAdd = new category(name);
 
-
-
             return await _categoryRepository.CreateAsync(categoryToAdd);
 
-            
+
         }
 
         public async Task<bool> delete(category category)
         {
+            if (category == null || category.Id == null)
+            {
+                _logger.LogWarning("No id on category requested for deletion");
+                return false;
+            }
             var result = await _categoryRepository.DeleteAsync(category);
 
             return result;

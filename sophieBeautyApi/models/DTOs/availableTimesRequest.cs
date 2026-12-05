@@ -8,7 +8,7 @@ namespace sophieBeautyApi.Models
 {
     public class availableTimesRequest
     {
-       
+
 
         [Required]
         public DateTime date { get; set; }

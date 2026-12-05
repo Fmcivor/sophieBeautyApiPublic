@@ -23,13 +23,24 @@ using sophieBeautyApi.services.startupServices;
 var builder = WebApplication.CreateBuilder(args);
 
 
+// add logging
 builder.Logging.AddAzureWebAppDiagnostics();
 
-    // Azure Key Vault
+// Azure Key Vault
+
+if (builder.Environment.IsDevelopment())
+{
     builder.Configuration.AddAzureKeyVault(
         new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
-        new ManagedIdentityCredential("78fdb9b2-214a-4701-b57f-3010da379586")
-    );
+        new DefaultAzureCredential());
+}
+else
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
+        new ManagedIdentityCredential("78fdb9b2-214a-4701-b57f-3010da379586"));
+}
+
 
 StripeConfiguration.ApiKey = builder.Configuration["StripeSecretKey"]
     ?? throw new InvalidOperationException("Stripe secret key is not configured.");
@@ -47,6 +58,14 @@ builder.Services.AddSingleton<MongoClient>(sp =>
     return new MongoClient(connectionString);
 });
 
+var configuredDatabaseName = builder.Configuration["MongoDB:DatabaseName"];
+var databaseName = !string.IsNullOrWhiteSpace(configuredDatabaseName)
+    ? configuredDatabaseName
+    : builder.Environment.IsDevelopment()
+        ? "SophieBeautyDev"
+        : "SophieBeauty";
+builder.Services.AddSingleton<IMongoDatabase>(sp =>
+    sp.GetRequiredService<MongoClient>().GetDatabase(databaseName));
 
 // Repositories
 builder.Services.AddScoped<ITreatmentRepository, TreatmentRepositoryMongo>();
@@ -55,14 +74,14 @@ builder.Services.AddScoped<IAvailabilitySlotRepository, AvailabilitySlotReposito
 builder.Services.AddScoped<IAdminRepository, AdminRepositoryMongo>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepositoryMongo>();
 
-builder.Services.AddScoped<ITreatmentService,treatmentService>();
+builder.Services.AddScoped<ITreatmentService, treatmentService>();
 builder.Services.AddScoped<IBookingService, bookingService>();
 builder.Services.AddScoped<IAvailabilitySlotService, availablilitySlotService>();
 builder.Services.AddScoped<jwtTokenHandler>();
 builder.Services.AddScoped<adminService>();
-builder.Services.AddScoped<ICategoryService,categoryService>();
+builder.Services.AddScoped<ICategoryService, categoryService>();
 builder.Services.AddScoped<IEmailService, emailService>();
-builder.Services.AddScoped<IPaymentService, PaymentService>();  
+builder.Services.AddScoped<IPaymentService, PaymentService>();
 
 
 // background service
@@ -127,6 +146,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("LocalAndFrontend", policy =>
         policy.WithOrigins(
                 "http://localhost:3000",
+                "http://localhost:5500",
                 "http://127.0.0.1:5500",
                 "http://192.168.1.71:5500",
                 "https://shapedbysophiee.netlify.app",
@@ -146,7 +166,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseSwagger();
-    app.UseSwaggerUI();
+app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 app.UseRouting();

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using MongoDB.Driver;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.ServiceInterfaces;
 
@@ -17,10 +18,12 @@ namespace sophieBeautyApi.services
     {
 
         private readonly IConfiguration _config;
+        private readonly ILogger<emailService> _logger;
 
-        public emailService(IConfiguration config)
+        public emailService(IConfiguration config, ILogger<emailService> logger)
         {
             _config = config;
+            _logger = logger;
         }
 
         public async Task Send(booking newBooking)
@@ -29,10 +32,12 @@ namespace sophieBeautyApi.services
             {
                 var client = new EmailClient(_config["AzureEmailConnString"]);
 
+
+                _logger.LogInformation("Sending booking confirmation email to {Email} for booking ID {BookingId}.", newBooking.email, newBooking.Id);
                 var filePath = Path.Combine(AppContext.BaseDirectory, "BookingConfirmation.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(newBooking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -53,7 +58,7 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("Booking Confirmation - "+newBooking.customerName+" - "+formattedDate)
+                    content: new EmailContent("Booking Confirmation - " + newBooking.customerName + " - " + formattedDate)
                     {
                         PlainText = @"Your booking at shaped by sophiee was successful",
                         Html = htmlBody
@@ -63,7 +68,7 @@ namespace sophieBeautyApi.services
                         new EmailAddress(newBooking.email)
                     }));
 
-
+                _logger.LogInformation("Email message prepared for {Email}. Sending now...", newBooking.email);
                 EmailSendOperation emailSendOperation = client.Send(
                     WaitUntil.Started,
                     emailMessage);
@@ -74,6 +79,7 @@ namespace sophieBeautyApi.services
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error sending booking confirmation email for booking ID {BookingId} to {Email}.", newBooking.Id, newBooking.email);
                 Console.WriteLine("Azure Email Error: " + ex.Message);
                 if (ex.InnerException != null)
                     Console.WriteLine(ex.InnerException.Message);
@@ -87,10 +93,12 @@ namespace sophieBeautyApi.services
             {
                 var client = new EmailClient(_config["AzureEmailConnString"]);
 
+                _logger.LogInformation("Sending booking cancellation email to {Email} for booking ID {BookingId}.", cancelledBooking.email, cancelledBooking.Id);
+
                 var filePath = Path.Combine(AppContext.BaseDirectory, "bookingCancelled.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(cancelledBooking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -111,7 +119,7 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("Booking Cancellation - "+cancelledBooking.customerName+" - "+formattedDate)
+                    content: new EmailContent("Booking Cancellation - " + cancelledBooking.customerName + " - " + formattedDate)
                     {
                         PlainText = @"Your booking at shaped by sophiee was successful",
                         Html = htmlBody
@@ -121,6 +129,7 @@ namespace sophieBeautyApi.services
                         new EmailAddress(cancelledBooking.email)
                     }));
 
+                _logger.LogInformation("Sending booking cancellation email to {Email} for booking ID {BookingId}.", cancelledBooking.email, cancelledBooking.Id);
 
                 EmailSendOperation emailSendOperation = await client.SendAsync(
                     WaitUntil.Started,
@@ -130,6 +139,7 @@ namespace sophieBeautyApi.services
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error sending booking cancellation email for booking ID {BookingId} to {Email}.", cancelledBooking.Id, cancelledBooking.email);
                 Console.WriteLine("Azure Email Error: " + ex.Message);
                 if (ex.InnerException != null)
                     Console.WriteLine(ex.InnerException.Message);
@@ -143,10 +153,11 @@ namespace sophieBeautyApi.services
             {
                 var client = new EmailClient(_config["AzureEmailConnString"]);
 
+                _logger.LogInformation("Sending booking reminder email to {Email} for booking ID {BookingId}.", booking.email, booking.Id);
                 var filePath = Path.Combine(AppContext.BaseDirectory, "bookingReminder.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(booking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -167,7 +178,7 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("Booking Reminder - "+booking.customerName+" - "+formattedDate)
+                    content: new EmailContent("Booking Reminder - " + booking.customerName + " - " + formattedDate)
                     {
                         PlainText = @"Reminder for your upcoming appointment at shaped by sophiee on the " + formattedDate,
                         Html = htmlBody
@@ -178,6 +189,7 @@ namespace sophieBeautyApi.services
                     }));
 
 
+                _logger.LogInformation("Sending booking reminder email to {Email} for booking ID {BookingId}.", booking.email, booking.Id);
                 EmailSendOperation emailSendOperation = await client.SendAsync(
                     WaitUntil.Started,
                     emailMessage);
@@ -185,6 +197,7 @@ namespace sophieBeautyApi.services
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error sending booking reminder email for booking ID {BookingId} to {Email}.", booking.Id, booking.email);
                 Console.WriteLine("Azure Email Error: " + ex.Message);
                 if (ex.InnerException != null)
                     Console.WriteLine(ex.InnerException.Message);
@@ -197,10 +210,11 @@ namespace sophieBeautyApi.services
             {
                 var client = new EmailClient(_config["AzureEmailConnString"]);
 
+                _logger.LogInformation("Sending new booking notification email for booking ID {BookingId}.", newBooking.Id);
                 var filePath = Path.Combine(AppContext.BaseDirectory, "bookingNotification.html");
                 string htmlBody = File.ReadAllText(filePath);
 
-                var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+                var ukZone = TimeZones.Uk;
                 var treatmentTime = TimeZoneInfo.ConvertTimeFromUtc(newBooking.appointmentDate, ukZone);
                 string formattedDate = treatmentTime.ToString("dd/MM/yyyy HH:mm");
 
@@ -221,9 +235,9 @@ namespace sophieBeautyApi.services
 
                 var emailMessage = new EmailMessage(
                     senderAddress: "DoNotReply@shapedbysophiee.com",
-                    content: new EmailContent("New Booking - "+newBooking.customerName+" - "+formattedDate)
+                    content: new EmailContent("New Booking - " + newBooking.customerName + " - " + formattedDate)
                     {
-                        PlainText = @"New Booking made by "+newBooking.customerName,
+                        PlainText = @"New Booking made by " + newBooking.customerName,
                         Html = htmlBody
                     },
                     recipients: new EmailRecipients(new List<EmailAddress>
@@ -231,6 +245,7 @@ namespace sophieBeautyApi.services
                         new EmailAddress("info@beautybysophieee.com")
                     }));
 
+                _logger.LogInformation("Sending new booking notification email for booking ID {BookingId}.", newBooking.Id);
 
                 EmailSendOperation emailSendOperation = await client.SendAsync(
                     WaitUntil.Started,
@@ -240,6 +255,7 @@ namespace sophieBeautyApi.services
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error sending new booking notification email for booking ID {BookingId}.", newBooking.Id);
                 Console.WriteLine("Azure Email Error: " + ex.Message);
                 if (ex.InnerException != null)
                     Console.WriteLine(ex.InnerException.Message);

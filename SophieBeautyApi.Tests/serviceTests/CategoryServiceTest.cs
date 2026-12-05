@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
@@ -7,14 +8,17 @@ public class CategoryServiceTest
 {
 
     private readonly Mock<ICategoryRepository> _categoryRepoMock;
+    private readonly ILogger<categoryService> _loggerMock;
+
 
     private readonly categoryService _sut;
 
     public CategoryServiceTest()
     {
         this._categoryRepoMock = new Mock<ICategoryRepository>();
+        this._loggerMock = new Mock<ILogger<categoryService>>().Object;
 
-        _sut = new categoryService(_categoryRepoMock.Object);
+        _sut = new categoryService(_categoryRepoMock.Object, _loggerMock);
     }
 
     // Create test data
@@ -135,6 +139,15 @@ public class CategoryServiceTest
         _categoryRepoMock.Verify(r => r.DeleteAsync(notExistingCategory), Times.Once);
     }
 
+    [Fact]
+    public async Task delete_null_category_returns_false()
+    {
+        category nullCategory = null;
+
+        var result = await _sut.delete(nullCategory);
+
+        Assert.False(result);
+    }
 
 
 }

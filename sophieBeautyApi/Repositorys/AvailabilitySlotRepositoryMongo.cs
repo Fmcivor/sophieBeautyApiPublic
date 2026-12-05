@@ -1,4 +1,5 @@
 using MongoDB.Driver;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 
@@ -7,12 +8,9 @@ namespace sophieBeautyApi.Repositorys
     public class AvailabilitySlotRepositoryMongo : IAvailabilitySlotRepository
     {
         private readonly IMongoCollection<availablilitySlot> _availabilitySlotTable;
-        private readonly MongoClient _mongoClient;
 
-        public AvailabilitySlotRepositoryMongo(MongoClient mongoClient)
+        public AvailabilitySlotRepositoryMongo(IMongoDatabase database)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("SophieBeauty");
             _availabilitySlotTable = database.GetCollection<availablilitySlot>("availabilitySlots");
         }
 
@@ -30,7 +28,7 @@ namespace sophieBeautyApi.Repositorys
 
         public async Task<bool> BookingWithinAvailabilitySlotAsync(DateTime apptTime)
         {
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var ukZone = TimeZones.Uk;
 
             var bookingUkFullDate = TimeZoneInfo.ConvertTimeFromUtc(apptTime, ukZone);
 

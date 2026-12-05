@@ -8,22 +8,22 @@ namespace sophieBeautyApi.ServiceInterfaces
     {
 
         Task<IEnumerable<treatment>> getAll();
-        
+
 
         Task<treatment> create(treatment newTreatment);
-        
+
 
         Task<treatment?> getById(string id);
-        
+
 
         Task<bool> update(treatment updatedTreatment);
-        
+
 
         Task<bool> delete(string id);
-        
+
 
         Task<IEnumerable<treatment>> getListByIds(List<string> ids);
-        
+
 
 
     }
