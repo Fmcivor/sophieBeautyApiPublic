@@ -89,7 +89,7 @@ public class BookingServiceTests
 
         var result = await _sut.getAll();
 
-        var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+        var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
         var expected = TimeZoneInfo.ConvertTimeFromUtc(utcDate, ukZone);
 
         Assert.Single(result);

@@ -42,7 +42,7 @@ public class AvailabilitySlotServiceTests
     );
 
     private static readonly TimeZoneInfo UkZone =
-        TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
     private static DateTime UkToUtc(int year, int month, int day, int hour, int minute) =>
         TimeZoneInfo.ConvertTimeToUtc(

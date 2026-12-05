@@ -24,7 +24,7 @@ namespace sophieBeautyApi.Controllers
         }
 
 
-        // [Authorize]
+
         // [HttpPost("register")]
         // public async Task<ActionResult> register(adminDTO registerDto)
         // {

@@ -94,7 +94,7 @@ namespace sophieBeautyApi.Controllers
             //remove 25 seconds from expiray time
 
             // determine if booking requires deposit
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
             if (createdBooking.bookingStatus == booking.status.Confirmed)
             {

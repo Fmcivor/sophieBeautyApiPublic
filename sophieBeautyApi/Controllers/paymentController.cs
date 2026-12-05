@@ -32,7 +32,7 @@ namespace sophieBeautyApi.Controllers
         // [HttpPost("create-payment-intent")]
         // public async Task<IActionResult> CreatePaymentIntent([FromBody] string bookingId)
         // {
-        //     TimeZoneInfo timeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+        //     TimeZoneInfo timeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
         //     booking? booking = null;
 

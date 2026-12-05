@@ -58,6 +58,14 @@ builder.Services.AddSingleton<MongoClient>(sp =>
     return new MongoClient(connectionString);
 });
 
+var configuredDatabaseName = builder.Configuration["MongoDB:DatabaseName"];
+var databaseName = !string.IsNullOrWhiteSpace(configuredDatabaseName)
+    ? configuredDatabaseName
+    : builder.Environment.IsDevelopment()
+        ? "SophieBeautyDev"
+        : "SophieBeauty";
+builder.Services.AddSingleton<IMongoDatabase>(sp =>
+    sp.GetRequiredService<MongoClient>().GetDatabase(databaseName));
 
 // Repositories
 builder.Services.AddScoped<ITreatmentRepository, TreatmentRepositoryMongo>();
@@ -138,6 +146,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("LocalAndFrontend", policy =>
         policy.WithOrigins(
                 "http://localhost:3000",
+                "http://localhost:5500",
                 "http://127.0.0.1:5500",
                 "http://192.168.1.71:5500",
                 "https://shapedbysophiee.netlify.app",

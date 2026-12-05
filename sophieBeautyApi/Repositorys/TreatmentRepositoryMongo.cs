@@ -7,12 +7,9 @@ namespace sophieBeautyApi.Repositorys
     public class TreatmentRepositoryMongo : ITreatmentRepository
     {
         private readonly IMongoCollection<treatment> treatmentTable;
-        private readonly MongoClient _mongoClient;
 
-        public TreatmentRepositoryMongo(MongoClient mongoClient)
+        public TreatmentRepositoryMongo(IMongoDatabase database)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("SophieBeauty");
             treatmentTable = database.GetCollection<treatment>("services");
         }
 

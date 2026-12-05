@@ -34,7 +34,7 @@ namespace sophieBeautyApi.services
 
             _logger.LogInformation("Retrieved {Count} bookings from the database.", bookings.Count());
 
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
             _logger.LogInformation("Converting booking appointment dates to UK time zone.");
             foreach (var b in bookings)
@@ -51,7 +51,7 @@ namespace sophieBeautyApi.services
 
             _logger.LogInformation("Retrieved {Count} confirmed bookings from the database.", bookings.Count());
 
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
             _logger.LogInformation("Converting confirmed booking appointment dates to UK time zone.");
             foreach (var b in bookings)
             {

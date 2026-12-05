@@ -9,12 +9,9 @@ namespace sophieBeautyApi.Repositorys
     public class AdminRepositoryMongo : IAdminRepository
     {
         private readonly IMongoCollection<admin> _adminTable;
-        private readonly MongoClient _mongoClient;
 
-        public AdminRepositoryMongo(MongoClient mongoClient)
+        public AdminRepositoryMongo(IMongoDatabase database)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("SophieBeauty");
             _adminTable = database.GetCollection<admin>("admins");
         }
 

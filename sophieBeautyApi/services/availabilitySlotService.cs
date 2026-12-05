@@ -52,7 +52,7 @@ namespace sophieBeautyApi.services
 
         public async Task<bool> bookingWithinAvailabilitySlot(DateTime apptTime, int duration)
         {
-            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var ukZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
             var bookingUkFullDate = TimeZoneInfo.ConvertTimeFromUtc(apptTime, ukZone);
 
@@ -90,7 +90,7 @@ namespace sophieBeautyApi.services
             var end = start.AddDays(1);
 
             var existingBookings = await _bookingRepository.GetBookingsByDateAsync(start, end);
-            var localZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var localZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
             bool overlap = false;
 
@@ -131,7 +131,7 @@ namespace sophieBeautyApi.services
 
             var bookingsOnDate = await _bookingRepository.GetBookingsByDateAsync(start, end);
 
-            var localZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+            var localZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
 
             _logger.LogInformation($"Retrieved {bookingsOnDate.Count()} bookings for date {request.date.ToString("yyyy-MM-dd")}.");
             _logger.LogInformation($"Checking availability for requested booking duration of {request.bookingDuration} minutes at {request.date.ToString("yyyy-MM-dd")}.");
