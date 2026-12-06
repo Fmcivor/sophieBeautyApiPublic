@@ -1,10 +1,13 @@
-name: Run Tests on Test Branch
+name: Run Tests
 
-# Trigger workflow only on pushes to the "test" branch
 on:
+  workflow_call:
+
   push:
     branches:
       - main
+
+  pull_request:
 
   workflow_dispatch: # Allows manual trigger from GitHub UI
 
