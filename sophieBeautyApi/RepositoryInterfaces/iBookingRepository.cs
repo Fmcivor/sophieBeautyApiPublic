@@ -11,7 +11,7 @@ namespace sophieBeautyApi.RepositoryInterfaces
         Task<bool> UpdateAsync(booking updatedBooking);
         Task<bool> MarkReminderSentAsync(booking updatedBooking);
         Task<bool> DeleteAsync(string id);
-        Task<IEnumerable<booking>> GetBookingsByDateAsync(DateTime start,DateTime end);
+        Task<IEnumerable<booking>> GetBookingsByDateAsync(DateTime start, DateTime end);
         Task<booking?> GetBookingOnDateAsync(DateTime date);
         Task<IEnumerable<booking>> GetTodaysBookingAsync(DateTime start, DateTime end);
         Task<IEnumerable<booking>> GetUpcomingBookingsAsync(DateTime start);

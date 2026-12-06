@@ -1,19 +1,24 @@
 using Moq;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.services;
+using Microsoft.Extensions.Logging;
 
 public class AvailabilitySlotServiceTests
 {
     private readonly Mock<IAvailabilitySlotRepository> _slotRepoMock;
     private readonly Mock<IBookingRepository> _bookingRepoMock;
     private readonly availablilitySlotService _sut;
+    private readonly ILogger<availablilitySlotService> _loggerMock;
+
 
     public AvailabilitySlotServiceTests()
     {
         _slotRepoMock = new Mock<IAvailabilitySlotRepository>();
         _bookingRepoMock = new Mock<IBookingRepository>();
-        _sut = new availablilitySlotService(_slotRepoMock.Object, _bookingRepoMock.Object);
+        _loggerMock = new Mock<ILogger<availablilitySlotService>>().Object;
+        _sut = new availablilitySlotService(_slotRepoMock.Object, _bookingRepoMock.Object, _loggerMock);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -28,7 +33,7 @@ public class AvailabilitySlotServiceTests
         customerName: "Sophie Test",
         appointmentDate: apptDate,
         email: "test@test.com",
-        phoneNumber:"07709797855",
+        phoneNumber: "07709797855",
         treatmentNames: new List<string> { "facial" },
         cost: 50,
         duration: duration,
@@ -37,8 +42,8 @@ public class AvailabilitySlotServiceTests
         bookingStatus: booking.status.Confirmed
     );
 
-    private static readonly TimeZoneInfo UkZone = 
-        TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+    private static readonly TimeZoneInfo UkZone =
+        TimeZones.Uk;
 
     private static DateTime UkToUtc(int year, int month, int day, int hour, int minute) =>
         TimeZoneInfo.ConvertTimeToUtc(
@@ -49,9 +54,9 @@ public class AvailabilitySlotServiceTests
     public async Task getAll_ReturnsAllSlots()
     {
         _slotRepoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(new List<availablilitySlot> 
-            { 
-                MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0)) 
+            .ReturnsAsync(new List<availablilitySlot>
+            {
+                MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
         var result = await _sut.getAll();

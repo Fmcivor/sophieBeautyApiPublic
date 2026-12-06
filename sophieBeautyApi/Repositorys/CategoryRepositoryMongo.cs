@@ -6,13 +6,10 @@ namespace sophieBeautyApi.Repositorys
 {
     public class CategoryRepositoryMongo : ICategoryRepository
     {
-        private MongoClient _mongoClient;
-        private IMongoCollection<category> categoryTable;
+        private readonly IMongoCollection<category> categoryTable;
 
-        public CategoryRepositoryMongo(MongoClient mongoClient)
+        public CategoryRepositoryMongo(IMongoDatabase database)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("SophieBeauty");
             categoryTable = database.GetCollection<category>("categories");
         }
 
@@ -28,9 +25,9 @@ namespace sophieBeautyApi.Repositorys
             return c;
         }
 
-        public async Task<bool> DeleteAsync(category category)
+        public async Task<bool> DeleteAsync(string categoryId)
         {
-            var result = await categoryTable.DeleteOneAsync(c => c.Id == category.Id);
+            var result = await categoryTable.DeleteOneAsync(c => c.Id == categoryId);
             return result.DeletedCount == 1;
         }
     }

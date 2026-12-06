@@ -31,7 +31,7 @@ namespace sophieBeautyApi.services
         {
 
             byte[] salt = RandomNumberGenerator.GetBytes(128 / 8);
-            string hashed = hashPassword(admin.password,salt);
+            string hashed = hashPassword(admin.password, salt);
 
             var newAdmin = new admin();
             newAdmin.username = admin.username;
@@ -65,7 +65,7 @@ namespace sophieBeautyApi.services
 
         private string hashPassword(string password, byte[] salt)
         {
-            
+
             string hashed = Convert.ToBase64String(KeyDerivation.Pbkdf2(
                 password: password,
                 salt: salt,
@@ -77,20 +77,6 @@ namespace sophieBeautyApi.services
             return hashed;
         }
 
-
-        public async Task remindBookings()
-        {
-            var bookings = await _bookingService.getNextDayBookings(DateTime.UtcNow);
-            foreach (var booking in bookings)
-            {
-                if (booking.reminderSent == false)
-                {
-
-                await _emailService.sendReminder(booking);
-                await _bookingService.markReminderSent(booking);
-                }
-            }
-        }
 
     }
 }

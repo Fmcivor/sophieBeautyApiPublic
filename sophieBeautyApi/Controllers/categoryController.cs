@@ -15,10 +15,12 @@ namespace sophieBeautyApi.Controllers
     public class categoryController : ControllerBase
     {
         private ICategoryService _categoryService;
+        private ILogger<categoryController> _logger;
 
-        public categoryController(ICategoryService categoryService)
+        public categoryController(ICategoryService categoryService, ILogger<categoryController> logger)
         {
             _categoryService = categoryService;
+            _logger = logger;
         }
 
 
@@ -26,18 +28,22 @@ namespace sophieBeautyApi.Controllers
         [HttpGet]
         public async Task<ActionResult> all()
         {
+            _logger.LogInformation("ROUTE ENTERED: all categories");
             var categories = await _categoryService.getAll();
 
             return Ok(categories);
         }
 
 
+        [Authorize]
         [HttpPost]
         public async Task<ActionResult> create([FromBody] category c)
         {
+            _logger.LogInformation("ROUTE ENTERED: create category");
 
             if (!ModelState.IsValid)
             {
+                _logger.LogWarning("Invalid request body", ModelState);
                 return BadRequest(ModelState);
             }
 
@@ -47,7 +53,7 @@ namespace sophieBeautyApi.Controllers
                 return Conflict("Category already exists");
             }
 
-            
+
 
             Response.Headers.Append("Category-created-successfully", category.Id);
             return StatusCode(201, category);
@@ -55,10 +61,12 @@ namespace sophieBeautyApi.Controllers
         }
 
 
+        [Authorize]
         [HttpDelete]
-        public async Task<ActionResult> delete(category category)
+        public async Task<ActionResult> delete([FromBody] string categoryId)
         {
-            bool deleted = await _categoryService.delete(category);
+
+            bool deleted = await _categoryService.delete(categoryId);
 
             if (!deleted)
             {

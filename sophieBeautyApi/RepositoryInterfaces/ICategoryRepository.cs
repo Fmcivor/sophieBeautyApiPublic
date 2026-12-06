@@ -6,6 +6,6 @@ namespace sophieBeautyApi.RepositoryInterfaces
     {
         Task<List<category>> GetAllAsync();
         Task<category> CreateAsync(category c);
-        Task<bool> DeleteAsync(category category);
+        Task<bool> DeleteAsync(string categoryId);
     }
 }

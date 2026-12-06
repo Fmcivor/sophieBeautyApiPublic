@@ -1,15 +1,20 @@
 using Moq;
+using sophieBeautyApi;
 using sophieBeautyApi.Models;
 using sophieBeautyApi.RepositoryInterfaces;
 using sophieBeautyApi.ServiceInterfaces;
 using sophieBeautyApi.services;
+using Microsoft.Extensions.Logging;
 
 public class BookingServiceTests
 {
+    private const string ValidTreatmentId = "507f1f77bcf86cd799439011";
+
     private readonly Mock<IBookingRepository> _bookingRepoMock;
     private readonly Mock<IAvailabilitySlotService> _availabilityServiceMock;
     private readonly Mock<ITreatmentService> _treatmentServiceMock;
     private readonly Mock<IEmailService> _emailServiceMock;
+    private readonly ILogger<bookingService> _loggerMock;
     private readonly bookingService _sut;
 
     public BookingServiceTests()
@@ -17,13 +22,15 @@ public class BookingServiceTests
         _bookingRepoMock = new Mock<IBookingRepository>();
         _availabilityServiceMock = new Mock<IAvailabilitySlotService>();
         _treatmentServiceMock = new Mock<ITreatmentService>();
+        _loggerMock = new Mock<ILogger<bookingService>>().Object;
         _emailServiceMock = new Mock<IEmailService>();
 
         _sut = new bookingService(
             _bookingRepoMock.Object,
             _availabilityServiceMock.Object,
             _treatmentServiceMock.Object,
-            _emailServiceMock.Object
+            _emailServiceMock.Object,
+            _loggerMock
         );
     }
 
@@ -44,7 +51,7 @@ public class BookingServiceTests
 
     private static treatment MakeTreatment() => new treatment
     {
-        Id = "t1",
+        Id = ValidTreatmentId,
         name = "facial",
         price = 50,
         duration = 60,
@@ -68,7 +75,7 @@ public class BookingServiceTests
         appointmentDate = DateTime.UtcNow.AddDays(1),
         email = "test@test.com",
         phoneNumber = "07709797855",
-        treatmentIds = new List<string> { "t1" },
+        treatmentIds = new List<string> { ValidTreatmentId },
         payByCard = false
     };
 
@@ -83,7 +90,7 @@ public class BookingServiceTests
 
         var result = await _sut.getAll();
 
-        var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
+        var ukZone = TimeZones.Uk;
         var expected = TimeZoneInfo.ConvertTimeFromUtc(utcDate, ukZone);
 
         Assert.Single(result);
@@ -127,6 +134,75 @@ public class BookingServiceTests
     }
 
     [Fact]
+    public async Task create_EmptyTreatmentIds_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds = new List<string>();
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task create_MalformedTreatmentId_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds = new List<string> { "not-an-object-id" };
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task create_DuplicateTreatmentIds_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds.Add(ValidTreatmentId.ToUpperInvariant());
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task create_UnresolvedTreatmentId_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds.Add("507f1f77bcf86cd799439012");
+        _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
+            .ReturnsAsync(new List<treatment> { MakeTreatment() });
+
+        var result = await _sut.create(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _availabilityServiceMock.Verify(
+            s => s.bookingWithinAvailabilitySlot(It.IsAny<DateTime>(), It.IsAny<int>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task createBookingAdmin_EmptyTreatmentIds_ReturnsInvalidTreatments()
+    {
+        var dto = MakeBookingDTO();
+        dto.treatmentIds = new List<string>();
+
+        var result = await _sut.createBookingAdmin(dto);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("INVALID_TREATMENTS", result.Error);
+        _treatmentServiceMock.Verify(s => s.getListByIds(It.IsAny<List<string>>()), Times.Never);
+    }
+
+    [Fact]
     public async Task create_SlotNotAvailable_ReturnsTaken()
     {
         _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
@@ -143,21 +219,21 @@ public class BookingServiceTests
 
     [Fact]
     public async Task create_RepositoryThrowsException_ReturnsServerError()
-{
-    _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
-        .ReturnsAsync(new List<treatment> { MakeTreatment() });
+    {
+        _treatmentServiceMock.Setup(s => s.getListByIds(It.IsAny<List<string>>()))
+            .ReturnsAsync(new List<treatment> { MakeTreatment() });
 
-    _availabilityServiceMock.Setup(s => s.bookingWithinAvailabilitySlot(It.IsAny<DateTime>(), It.IsAny<int>()))
-        .ReturnsAsync(true);
+        _availabilityServiceMock.Setup(s => s.bookingWithinAvailabilitySlot(It.IsAny<DateTime>(), It.IsAny<int>()))
+            .ReturnsAsync(true);
 
-    _bookingRepoMock.Setup(r => r.CreateAsync(It.IsAny<booking>()))
-        .ThrowsAsync(new Exception("DB failure"));
+        _bookingRepoMock.Setup(r => r.CreateAsync(It.IsAny<booking>()))
+            .ThrowsAsync(new Exception("DB failure"));
 
-    var result = await _sut.create(MakeBookingDTO());
+        var result = await _sut.create(MakeBookingDTO());
 
-    Assert.False(result.IsSuccess);
-    Assert.Equal("SERVER_ERROR", result.Error);
-}
+        Assert.False(result.IsSuccess);
+        Assert.Equal("SERVER_ERROR", result.Error);
+    }
 
 
     [Fact]
@@ -297,174 +373,11 @@ public class BookingServiceTests
         _emailServiceMock.Verify(e => e.sendCancellation(It.IsAny<booking>()), Times.Once);
     }
 
-    // ── getTodaysBooking ──────────────────────────────────────────────────────
-    [Fact]
-    public async Task getTodaysBooking_ReturnsBookingsWithUkTime()
-    {
-        var utcDate = new DateTime(2026, 3, 12, 10, 0, 0, DateTimeKind.Utc);
 
-        _bookingRepoMock.Setup(r => r.GetTodaysBookingAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .ReturnsAsync(new List<booking> { MakeBooking(date: utcDate) });
 
-        var result = await _sut.getTodaysBooking(new DateTime(2026, 3, 12));
 
-        // Compute the expected UK time
-        var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
-        var expected = TimeZoneInfo.ConvertTimeFromUtc(utcDate, ukZone);
 
-        Assert.Single(result);
-        Assert.Equal(expected, result.First().appointmentDate);
-    }
 
-    [Fact]
-    public async Task getTodaysBooking_NoBookings_ReturnsEmpty()
-    {
-        _bookingRepoMock.Setup(r => r.GetTodaysBookingAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .ReturnsAsync(new List<booking>());
 
-        var result = await _sut.getTodaysBooking(new DateTime(2026, 3, 12));
 
-        Assert.Empty(result);
-    }
-
-    // ── getWeeklyRevenue ──────────────────────────────────────────────────────
-    [Fact]
-    public async Task getWeeklyRevenue_ReturnsCorrectSum()
-    {
-        var bookings = new List<booking>
-        {
-            MakeBooking("1"),  // cost 50
-            MakeBooking("2")   // cost 50
-        };
-
-        _bookingRepoMock.Setup(r => r.getBookingsByDateRange(
-            It.IsAny<DateTime>(), It.IsAny<DateTime>(), booking.status.Confirmed))
-            .ReturnsAsync(bookings);
-
-        var result = await _sut.getWeeklyRevenue(new DateTime(2026, 3, 12));
-
-        Assert.Equal(100, result);
-    }
-
-    [Fact]
-    public async Task getWeeklyRevenue_NoBookings_ReturnsZero()
-    {
-        _bookingRepoMock.Setup(r => r.getBookingsByDateRange(
-            It.IsAny<DateTime>(), It.IsAny<DateTime>(), booking.status.Confirmed))
-            .ReturnsAsync(new List<booking>());
-
-        var result = await _sut.getWeeklyRevenue(new DateTime(2026, 3, 12));
-
-        Assert.Equal(0, result);
-    }
-
-    // ── getMonthlyRevenue ─────────────────────────────────────────────────────
-    [Fact]
-    public async Task getMonthlyRevenue_ReturnsCorrectSum()
-    {
-        var bookings = new List<booking>
-        {
-            MakeBooking("1"),  // cost 50
-            MakeBooking("2"),  // cost 50
-            MakeBooking("3")   // cost 50
-        };
-
-        _bookingRepoMock.Setup(r => r.getBookingsByDateRange(
-            It.IsAny<DateTime>(), It.IsAny<DateTime>(), booking.status.Confirmed))
-            .ReturnsAsync(bookings);
-
-        var result = await _sut.getMonthlyRevenue(new DateTime(2026, 3, 12));
-
-        Assert.Equal(150, result);
-    }
-
-    [Fact]
-    public async Task getMonthlyRevenue_NoBookings_ReturnsZero()
-    {
-        _bookingRepoMock.Setup(r => r.getBookingsByDateRange(
-            It.IsAny<DateTime>(), It.IsAny<DateTime>(), booking.status.Confirmed))
-            .ReturnsAsync(new List<booking>());
-
-        var result = await _sut.getMonthlyRevenue(new DateTime(2026, 3, 12));
-
-        Assert.Equal(0, result);
-    }
-
-    // ── markReminderSent ──────────────────────────────────────────────────────
-    [Fact]
-    public async Task markReminderSent_ValidBooking_ReturnsTrue()
-    {
-        var booking = MakeBooking();
-        _bookingRepoMock.Setup(r => r.MarkReminderSentAsync(booking))
-            .ReturnsAsync(true);
-
-        var result = await _sut.markReminderSent(booking);
-
-        Assert.True(result);
-    }
-
-    [Fact]
-    public async Task markReminderSent_RepositoryFails_ReturnsFalse()
-    {
-        var booking = MakeBooking();
-        _bookingRepoMock.Setup(r => r.MarkReminderSentAsync(booking))
-            .ReturnsAsync(false);
-
-        var result = await _sut.markReminderSent(booking);
-
-        Assert.False(result);
-    }
-
-    // ── getUpcomingBookings ───────────────────────────────────────────────────
-    [Fact]
-    public async Task getUpcomingBookings_ReturnsBookingsWithUkTime()
-    {
-        var utcDate = new DateTime(2026, 3, 12, 10, 0, 0, DateTimeKind.Utc);
-
-        _bookingRepoMock.Setup(r => r.GetUpcomingBookingsAsync(It.IsAny<DateTime>()))
-            .ReturnsAsync(new List<booking> { MakeBooking(date: utcDate) });
-
-        var result = await _sut.getUpcomingBookings(new DateTime(2026, 3, 12));
-
-        // Compute the expected UK time
-        var ukZone = TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
-        var expected = TimeZoneInfo.ConvertTimeFromUtc(utcDate, ukZone);
-
-        Assert.Single(result);
-        Assert.Equal(expected, result.First().appointmentDate);
-    }
-
-    [Fact]
-    public async Task getUpcomingBookings_NoBookings_ReturnsEmpty()
-    {
-        _bookingRepoMock.Setup(r => r.GetUpcomingBookingsAsync(It.IsAny<DateTime>()))
-            .ReturnsAsync(new List<booking>());
-
-        var result = await _sut.getUpcomingBookings(new DateTime(2026, 3, 12));
-
-        Assert.Empty(result);
-    }
-
-    // ── getNextDayBookings ────────────────────────────────────────────────────
-    [Fact]
-    public async Task getNextDayBookings_ReturnsBookings()
-    {
-        _bookingRepoMock.Setup(r => r.GetNextDayBookingsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .ReturnsAsync(new List<booking> { MakeBooking() });
-
-        var result = await _sut.getNextDayBookings(new DateTime(2026, 3, 12));
-
-        Assert.Single(result);
-    }
-
-    [Fact]
-    public async Task getNextDayBookings_NoBookings_ReturnsEmpty()
-    {
-        _bookingRepoMock.Setup(r => r.GetNextDayBookingsAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-            .ReturnsAsync(new List<booking>());
-
-        var result = await _sut.getNextDayBookings(new DateTime(2026, 3, 12));
-
-        Assert.Empty(result);
-    }
 }

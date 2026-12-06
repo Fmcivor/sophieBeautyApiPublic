@@ -34,8 +34,8 @@ namespace sophieBeautyApi.services
             };
 
             // calculate deposit (converted to pennies)
-            int depositDue = (int) Math.Round(b.cost * 0.25);
-            depositDue = depositDue *100;
+            int depositDue = (int)Math.Round(b.cost * 0.25);
+            depositDue = depositDue * 100;
 
             // define transaction information
 
@@ -70,12 +70,12 @@ namespace sophieBeautyApi.services
                 {
                     await service.CancelAsync(intent.Id);
                 }
-                
+
                 await _bookingRepo.DeleteAsync(b.Id);
                 return null;
             }
         }
 
-        
+
     }
 }
