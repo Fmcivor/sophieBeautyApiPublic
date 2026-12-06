@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    uses: ./.github/workflows/dev_sophiebeatyapi.yml
+    uses: ./.github/workflows/Run_Tests.yml
 
   build:
     needs: test
