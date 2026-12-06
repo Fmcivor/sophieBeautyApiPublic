@@ -7,7 +7,11 @@ on:
   workflow_dispatch:
 
 jobs:
+  test:
+    uses: ./.github/workflows/dev_sophiebeatyapi.yml
+
   build:
+    needs: test
     runs-on: windows-latest
     permissions:
       contents: read #This is required for actions/checkout
@@ -22,9 +26,6 @@ jobs:
 
       - name: Build with dotnet
         run: dotnet build --configuration Release
-
-      - name: Run Tests
-        run: dotnet test --configuration Debug --logger "console;verbosity=detailed"
 
       - name: dotnet publish
         run: dotnet publish -c Release -o "${{env.DOTNET_ROOT}}/myapp"
