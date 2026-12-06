@@ -28,13 +28,7 @@ builder.Logging.AddAzureWebAppDiagnostics();
 
 // Azure Key Vault
 
-if (builder.Environment.IsDevelopment())
-{
-    builder.Configuration.AddAzureKeyVault(
-        new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
-        new DefaultAzureCredential());
-}
-else
+if (builder.Environment.IsDevelopment() == false)
 {
     builder.Configuration.AddAzureKeyVault(
         new Uri("https://shapedbysophiesecrets.vault.azure.net/"),
@@ -58,12 +52,10 @@ builder.Services.AddSingleton<MongoClient>(sp =>
     return new MongoClient(connectionString);
 });
 
-var configuredDatabaseName = builder.Configuration["MongoDB:DatabaseName"];
-var databaseName = !string.IsNullOrWhiteSpace(configuredDatabaseName)
-    ? configuredDatabaseName
-    : builder.Environment.IsDevelopment()
-        ? "SophieBeautyDev"
-        : "SophieBeauty";
+
+var databaseName = builder.Configuration["databaseName"] ??
+throw new InvalidOperationException("database name is not configured.");
+
 builder.Services.AddSingleton<IMongoDatabase>(sp =>
     sp.GetRequiredService<MongoClient>().GetDatabase(databaseName));
 

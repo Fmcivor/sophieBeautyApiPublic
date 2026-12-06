@@ -25,9 +25,9 @@ namespace sophieBeautyApi.Repositorys
             return c;
         }
 
-        public async Task<bool> DeleteAsync(category category)
+        public async Task<bool> DeleteAsync(string categoryId)
         {
-            var result = await categoryTable.DeleteOneAsync(c => c.Id == category.Id);
+            var result = await categoryTable.DeleteOneAsync(c => c.Id == categoryId);
             return result.DeletedCount == 1;
         }
     }

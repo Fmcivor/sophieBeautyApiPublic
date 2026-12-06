@@ -48,14 +48,14 @@ namespace sophieBeautyApi.services
 
         }
 
-        public async Task<bool> delete(category category)
+        public async Task<bool> delete(string categoryId)
         {
-            if (category == null || category.Id == null)
+            if (string.IsNullOrEmpty(categoryId))
             {
                 _logger.LogWarning("No id on category requested for deletion");
                 return false;
             }
-            var result = await _categoryRepository.DeleteAsync(category);
+            var result = await _categoryRepository.DeleteAsync(categoryId);
 
             return result;
         }

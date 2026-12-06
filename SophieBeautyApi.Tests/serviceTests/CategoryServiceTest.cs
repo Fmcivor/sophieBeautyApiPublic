@@ -112,15 +112,15 @@ public class CategoryServiceTest
     {
         // Given
         var existingCategory = makeCategory();
-        _categoryRepoMock.Setup(r => r.DeleteAsync(It.IsAny<category>()))
+        _categoryRepoMock.Setup(r => r.DeleteAsync(It.IsAny<string>()))
             .ReturnsAsync(true);
 
         // When
-        var result = await _sut.delete(existingCategory);
+        var result = await _sut.delete(existingCategory.Id);
 
         // Then
         Assert.True(result);
-        _categoryRepoMock.Verify(r => r.DeleteAsync(existingCategory), Times.Once);
+        _categoryRepoMock.Verify(r => r.DeleteAsync(existingCategory.Id), Times.Once);
     }
 
     [Fact]
@@ -128,23 +128,21 @@ public class CategoryServiceTest
     {
         // Given
         var notExistingCategory = makeCategory();
-        _categoryRepoMock.Setup(r => r.DeleteAsync(It.IsAny<category>()))
+        _categoryRepoMock.Setup(r => r.DeleteAsync(It.IsAny<string>()))
             .ReturnsAsync(false);
 
         // When
-        var result = await _sut.delete(notExistingCategory);
+        var result = await _sut.delete(notExistingCategory.Id);
 
         // Then
         Assert.False(result);
-        _categoryRepoMock.Verify(r => r.DeleteAsync(notExistingCategory), Times.Once);
+        _categoryRepoMock.Verify(r => r.DeleteAsync(notExistingCategory.Id), Times.Once);
     }
 
     [Fact]
     public async Task delete_null_category_returns_false()
     {
-        category nullCategory = null;
-
-        var result = await _sut.delete(nullCategory);
+        var result = await _sut.delete(null!);
 
         Assert.False(result);
     }

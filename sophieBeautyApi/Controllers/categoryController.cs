@@ -63,10 +63,10 @@ namespace sophieBeautyApi.Controllers
 
         [Authorize]
         [HttpDelete]
-        public async Task<ActionResult> delete(category category)
+        public async Task<ActionResult> delete([FromBody] string categoryId)
         {
 
-            bool deleted = await _categoryService.delete(category);
+            bool deleted = await _categoryService.delete(categoryId);
 
             if (!deleted)
             {

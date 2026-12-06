@@ -242,7 +242,7 @@ namespace sophieBeautyApi.services
                     },
                     recipients: new EmailRecipients(new List<EmailAddress>
                     {
-                        new EmailAddress("info@beautybysophieee.com")
+                        new EmailAddress(_config["adminEmail"])
                     }));
 
                 _logger.LogInformation("Sending new booking notification email for booking ID {BookingId}.", newBooking.Id);

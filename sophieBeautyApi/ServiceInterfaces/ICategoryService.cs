@@ -8,6 +8,6 @@ namespace sophieBeautyApi.ServiceInterfaces
 
         Task<category?> create(string name);
 
-        Task<bool> delete(category category);
+        Task<bool> delete(string categoryId);
     }
 }
