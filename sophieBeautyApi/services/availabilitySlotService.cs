@@ -87,10 +87,7 @@ namespace sophieBeautyApi.services
                 return false;
             }
 
-            var start = apptTime.Date;
-            var end = start.AddDays(1);
-
-            var existingBookings = await _bookingRepository.GetBookingsByDateAsync(start, end);
+            var existingBookings = await _bookingRepository.GetBookingsByDateAsync(bookingUkFullDate);
             var localZone = TimeZones.Uk;
 
             bool overlap = false;
@@ -126,11 +123,7 @@ namespace sophieBeautyApi.services
 
             var allTimes = new List<TimeSpan>();
 
-
-            var start = request.date.Date;
-            var end = start.AddDays(1);
-
-            var bookingsOnDate = await _bookingRepository.GetBookingsByDateAsync(start, end);
+            var bookingsOnDate = await _bookingRepository.GetBookingsByDateAsync(request.date);
 
             var localZone = TimeZones.Uk;
 

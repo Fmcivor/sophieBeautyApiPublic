@@ -59,11 +59,13 @@ namespace sophieBeautyApi.Repositorys
             return result.DeletedCount > 0;
         }
 
-        public async Task<IEnumerable<booking>> GetBookingsByDateAsync(DateTime start, DateTime end)
+        public async Task<IEnumerable<booking>> GetBookingsByDateAsync(DateTime date)
         {
+            var (startUtc, endUtc) = TimeZones.GetUtcRangeForUkDate(date);
+
             var filter =
-                        Builders<booking>.Filter.Gte(b => b.appointmentDate, start) &
-                        Builders<booking>.Filter.Lt(b => b.appointmentDate, end) &
+                        Builders<booking>.Filter.Gte(b => b.appointmentDate, startUtc) &
+                        Builders<booking>.Filter.Lt(b => b.appointmentDate, endUtc) &
                         Builders<booking>.Filter.Ne(b => b.bookingStatus, booking.status.Expired);
 
             var bookings = await bookingsTable.Find(filter).ToListAsync();
