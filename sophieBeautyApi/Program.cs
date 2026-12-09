@@ -65,6 +65,7 @@ builder.Services.AddScoped<IBookingRepository, BookingRepositoryMongo>();
 builder.Services.AddScoped<IAvailabilitySlotRepository, AvailabilitySlotRepositoryMongo>();
 builder.Services.AddScoped<IAdminRepository, AdminRepositoryMongo>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepositoryMongo>();
+builder.Services.AddScoped<ICustomerReviewRepo, CustomerReviewRepoMongo>();
 
 builder.Services.AddScoped<ITreatmentService, treatmentService>();
 builder.Services.AddScoped<IBookingService, bookingService>();
@@ -74,6 +75,7 @@ builder.Services.AddScoped<adminService>();
 builder.Services.AddScoped<ICategoryService, categoryService>();
 builder.Services.AddScoped<IEmailService, emailService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<ICustomerReviewServiceInterface, customerReviewService>();
 
 
 // background service
