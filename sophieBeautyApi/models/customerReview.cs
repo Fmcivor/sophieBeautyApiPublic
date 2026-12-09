@@ -32,6 +32,15 @@ namespace sophieBeautyApi.Models
         [Required]
         public bool isEnabled { get; set; } = false;
 
+
+
+        public CustomerReview(string customerName, string reviewText, int rating)
+        {
+            this.customerName = customerName;
+            this.reviewText = reviewText;
+            this.rating = rating;
+        }
+
     }
 
 }
