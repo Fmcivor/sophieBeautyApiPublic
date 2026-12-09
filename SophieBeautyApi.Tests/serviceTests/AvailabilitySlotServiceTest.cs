@@ -145,7 +145,7 @@ public class AvailabilitySlotServiceTests
                 MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>());
 
         var result = await _sut.bookingWithinAvailabilitySlot(
@@ -163,7 +163,7 @@ public class AvailabilitySlotServiceTests
                 MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>());
 
         // 15:00 is outside 09:00-13:00
@@ -182,7 +182,7 @@ public class AvailabilitySlotServiceTests
                 MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>
             {
                 MakeBooking(UkToUtc(2026, 3, 12, 10, 0), 60)
@@ -196,6 +196,27 @@ public class AvailabilitySlotServiceTests
     }
 
     [Fact]
+    public async Task bookingWithinAvailabilitySlot_SummerAppointmentNearMidnight_QueriesUkCalendarDate()
+    {
+        var ukDate = new DateTime(2026, 6, 2);
+        _slotRepoMock.Setup(r => r.GetSlotsByDateAsync(It.Is<DateTime>(date => date.Date == ukDate)))
+            .ReturnsAsync(new List<availablilitySlot>
+            {
+                MakeSlot(TimeSpan.Zero, new TimeSpan(2, 0, 0), "2026-06-02")
+            });
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.Is<DateTime>(date => date.Date == ukDate)))
+            .ReturnsAsync(new List<booking>());
+
+        var result = await _sut.bookingWithinAvailabilitySlot(
+            new DateTime(2026, 6, 1, 23, 30, 0, DateTimeKind.Utc), 30);
+
+        Assert.True(result);
+        _bookingRepoMock.Verify(
+            r => r.GetBookingsByDateAsync(It.Is<DateTime>(date => date.Date == ukDate)),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task bookingWithinAvailabilitySlot_BookingExceedsSlotEnd_ReturnsTrue()
     {
         _slotRepoMock.Setup(r => r.GetSlotsByDateAsync(It.IsAny<DateTime>()))
@@ -204,7 +225,7 @@ public class AvailabilitySlotServiceTests
                 MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>());
 
         // 12:30 + 60 mins = 13:30 which exceeds slot end of 13:00
@@ -224,7 +245,7 @@ public class AvailabilitySlotServiceTests
                 MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(11, 0, 0))
             });
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>());
 
         var result = await _sut.getAvailableTimes(new availableTimesRequest
@@ -247,7 +268,7 @@ public class AvailabilitySlotServiceTests
                 MakeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0))
             });
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>
             {
                 MakeBooking(UkToUtc(2026, 3, 12, 10, 0), 60)
@@ -271,7 +292,7 @@ public class AvailabilitySlotServiceTests
         _slotRepoMock.Setup(r => r.GetSlotsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<availablilitySlot>());
 
-        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+        _bookingRepoMock.Setup(r => r.GetBookingsByDateAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<booking>());
 
         var result = await _sut.getAvailableTimes(new availableTimesRequest
