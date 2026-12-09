@@ -7,6 +7,7 @@ namespace sophieBeautyApi.RepositoryInterfaces
         Task<IEnumerable<CustomerReview>> GetAllAsync();
         Task<CustomerReview> CreateAsync(CustomerReview newReview);
         Task<CustomerReview?> GetByIdAsync(string id);
+        Task<CustomerReview?> UpdateStatusAsync(string id, bool isEnabled);
         Task<bool> DeleteAsync(string id);
     }
 }

@@ -29,6 +29,9 @@ namespace sophieBeautyApi.Models
         [Range(1, 5, ErrorMessage = "Rating must be between 1 and 5.")]
         public int rating { get; set; }
 
+        [Required]
+        public bool isEnabled { get; set; } = false;
+
     }
 
 }
