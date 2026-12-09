@@ -16,11 +16,12 @@ namespace sophieBeautyApi.Controllers
     {
 
 
-        // private readonly customerReviewService _customerReviewService;
+        private readonly customerReviewService _customerReviewService;
 
         private readonly ILogger<customerReviewController> _logger;
-        public customerReviewController(ILogger<customerReviewController> logger)
+        public customerReviewController(customerReviewService customerReviewService, ILogger<customerReviewController> logger)
         {
+            _customerReviewService = customerReviewService;
             _logger = logger;
         }
 
@@ -55,13 +56,53 @@ namespace sophieBeautyApi.Controllers
         [HttpGet("getEnabledReviews")]
         public async Task<ActionResult> getEnabledReviews()
         {
-            return Ok("Enabled reviews retrieved successfully");
+            _logger.LogInformation("Fetching enabled reviews");
+
+            try
+            {
+                var enabledReviews = await _customerReviewService.getEnabled();
+
+                if (enabledReviews == null || !enabledReviews.Any())
+                {
+                    _logger.LogWarning("No enabled reviews found");
+                    return NotFound("No enabled reviews found.");
+                }
+
+
+                _logger.LogInformation("Successfully fetched {Count} enabled reviews", enabledReviews.Count());
+                return Ok(enabledReviews);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching enabled reviews");
+                return StatusCode(500, "An error occurred while fetching the reviews.");
+            }
         }
 
         [HttpDelete("deleteReview/{id}")]
         public async Task<ActionResult> deleteReview(string id)
         {
-            return Ok("Review deleted successfully");
+
+            try
+            {
+                _logger.LogInformation("Attempting to delete review with ID: {ReviewId}", id);
+                var result = await _customerReviewService.deleteById(id);
+                if (result)
+                {
+                    _logger.LogInformation("Successfully deleted review with ID: {ReviewId}", id);
+                    return NoContent();
+                }
+                else
+                {
+                    _logger.LogWarning("No review found with ID: {ReviewId}", id);
+                    return NotFound();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error deleting review with ID: {ReviewId}", id);
+                return StatusCode(500, "An error occurred while deleting the review.");
+            }
         }
 
 

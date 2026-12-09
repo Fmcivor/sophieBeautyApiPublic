@@ -15,6 +15,12 @@ namespace sophieBeautyApi.Repositorys
             _customerReviewTable = database.GetCollection<CustomerReview>("customerReviews");
         }
 
+        public async Task<IEnumerable<CustomerReview>> GetEnabledAsync()
+        {
+            var enabledReviews = await _customerReviewTable.Find(cr => cr.isEnabled).ToListAsync();
+            return enabledReviews;
+        }
+
         public async Task<CustomerReview> CreateAsync(CustomerReview newReview)
         {
 
