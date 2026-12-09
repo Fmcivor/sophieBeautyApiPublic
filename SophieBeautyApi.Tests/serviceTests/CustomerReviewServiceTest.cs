@@ -126,38 +126,6 @@ public class CustomerReviewServiceTest
     }
 
     [Fact]
-    public async Task getById_validId_returnsReview()
-    {
-        // Given
-        var review = makeCustomerReview();
-        _customerReviewRepoMock.Setup(r => r.GetByIdAsync("abc123"))
-        .ReturnsAsync(review);
-
-        // When
-        var result = await _sut.getById("abc123");
-
-        // Then
-        Assert.NotNull(result);
-        Assert.Equal("Customer Name", result.customerName);
-        Assert.Equal("This is a test review.", result.reviewText);
-        Assert.Equal(5, result.rating);
-    }
-
-    [Fact]
-    public async Task getById_invalidId_returnsNull()
-    {
-        // Given
-        _customerReviewRepoMock.Setup(r => r.GetByIdAsync("invalidId"))
-        .ReturnsAsync((CustomerReview)null);
-
-        // When
-        var result = await _sut.getById("invalidId");
-
-        // Then
-        Assert.Null(result);
-    }
-
-    [Fact]
     public async Task updateStatus_validId_returnsUpdatedReview()
     {
         // Given

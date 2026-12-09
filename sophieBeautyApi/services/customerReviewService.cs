@@ -29,16 +29,6 @@ namespace sophieBeautyApi.services
             return _customerReviewRepo.CreateAsync(newReview);
         }
 
-        public Task<CustomerReview?> getById(string id)
-        {
-            if (string.IsNullOrEmpty(id))
-            {
-                throw new ArgumentException("ID cannot be null or empty.", nameof(id));
-            }
-
-            return _customerReviewRepo.GetByIdAsync(id);
-        }
-
         public Task<CustomerReview?> updateStatus(string id, bool isEnabled)
         {
             if (string.IsNullOrEmpty(id))
