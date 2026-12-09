@@ -1,0 +1,608 @@
+{
+  "info": {
+    "_postman_id": "c0d26c56-f953-4cab-9e86-11a27d672bc2",
+    "name": "Sophie Beauty API - Local Controller Integration Tests",
+    "description": "Controller-grouped HTTP tests. Database writes and Stripe calls require explicit environment opt-ins; cleanup is a separate final folder.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Admin Controller",
+      "item": [
+        {
+          "name": "Login - missing credentials returns 400",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/admin/login"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Missing credentials return 400', function () { pm.response.to.have.status(400); });"]}}]
+        },
+        {
+          "name": "Login - invalid credentials returns 400",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\":\"postman-invalid-user\",\"password\":\"postman-invalid-password\"}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/admin/login"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Invalid credentials return 400', function () { pm.response.to.have.status(400); });"]}}]
+        },
+        {
+          "name": "Login - valid local credentials saves JWT",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminUsername') || !pm.environment.get('adminPassword')) { console.warn('Set adminUsername and adminPassword in the selected environment.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Login returns a JWT', function () {", "    pm.response.to.have.status(200);", "    const body = pm.response.json();", "    pm.expect(body.jwt).to.be.a('string').and.not.empty;", "    pm.environment.set('adminToken', body.jwt);", "});"]}}
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\":\"{{adminUsername}}\",\"password\":\"{{adminPassword}}\"}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/admin/login"
+          }
+        },
+        {
+          "name": "Verify - no token returns 401",
+          "request": {"method": "GET", "url": "{{baseUrl}}/admin/verify"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Unauthenticated verify returns 401', function () { pm.response.to.have.status(401); });"]}}]
+        },
+        {
+          "name": "Verify - valid token returns true",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Valid token is accepted', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.eql(true); });"]}}
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+            "url": "{{baseUrl}}/admin/verify"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category Controller",
+      "item": [
+        {
+          "name": "Get categories",
+          "request": {"method": "GET", "url": "{{baseUrl}}/category"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Returns a category array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"]}}]
+        },
+        {
+          "name": "Create category without token returns 401",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"name\":\"Unauthorized Postman category\"}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/category"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Category creation requires authentication', function () { pm.response.to.have.status(401); });"]}}]
+        },
+        {
+          "name": "Create category with empty name returns 400",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Empty required name is rejected', function () { pm.response.to.have.status(400); });"]}}
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"name\":\"\"}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/category"
+          }
+        },
+        {
+          "name": "Category write workflow (requires runIntegrationTests=true)",
+          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (pm.environment.get('runIntegrationTests') !== 'true' || !pm.environment.get('adminToken')) { console.warn('Enable runIntegrationTests and run Admin Controller login before category writes.'); pm.execution.skipRequest(); }"]}}],
+          "item": [
+            {
+              "name": "Create unique test category",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.environment.set('testCategoryName', 'Postman smoke ' + Date.now()); pm.environment.unset('testCategoryId');"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Creates category and stores its ID', function () {", "    pm.response.to.have.status(201);", "    const body = pm.response.json();", "    const id = body.id || body.Id;", "    pm.expect(id).to.be.a('string').and.not.empty;", "    pm.environment.set('testCategoryId', id);", "});"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"name\":\"{{testCategoryName}}\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/category"
+              }
+            },
+            {
+              "name": "Duplicate category returns 409",
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"name\":\"{{testCategoryName}}\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/category"
+              },
+              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Duplicate category is rejected', function () { pm.response.to.have.status(409); });"]}}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Treatment Controller",
+      "item": [
+        {
+          "name": "Get treatments",
+          "request": {"method": "GET", "url": "{{baseUrl}}/treatment/AllTreatments"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Returns a treatment array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"]}}]
+        },
+        {
+          "name": "Create treatment outside validation ranges returns 400",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Invalid price, duration, and description are rejected', function () { pm.response.to.have.status(400); });"]}}
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"name\":\"Invalid Postman treatment\",\"price\":501,\"duration\":0,\"type\":\"invalid\",\"description\":\"short\"}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/treatment/Create"
+          }
+        },
+        {
+          "name": "Treatment write workflow (requires runIntegrationTests=true)",
+          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (pm.environment.get('runIntegrationTests') !== 'true' || !pm.environment.get('adminToken') || !pm.environment.get('testCategoryId')) { console.warn('Enable integration tests, authenticate, and create the test category first.'); pm.execution.skipRequest(); }"]}}],
+          "item": [
+            {
+              "name": "Create valid test treatment",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.environment.set('testTreatmentName', 'Postman treatment ' + Date.now()); pm.environment.unset('testTreatmentId');"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Creates treatment and stores its ID', function () {", "    pm.response.to.have.status(201);", "    const body = pm.response.json();", "    const id = body.id || body.Id;", "    pm.expect(id).to.be.a('string').and.not.empty;", "    pm.environment.set('testTreatmentId', id);", "});"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"name\":\"{{testTreatmentName}}\",\"price\":100,\"duration\":30,\"type\":\"{{testCategoryName}}\",\"description\":\"Postman integration test treatment fixture\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/treatment/Create"
+              }
+            },
+            {
+              "name": "Treatment with unknown category returns 400",
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"name\":\"Unknown category test\",\"price\":100,\"duration\":30,\"type\":\"Postman nonexistent category\",\"description\":\"Valid description length for a rejected category\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/treatment/Create"
+              },
+              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Unknown treatment category is rejected', function () { pm.response.to.have.status(400); });"]}}]
+            },
+            {
+              "name": "Duplicate treatment returns 400",
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"name\":\"{{testTreatmentName}}\",\"price\":100,\"duration\":30,\"type\":\"{{testCategoryName}}\",\"description\":\"Postman integration test treatment fixture\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/treatment/Create"
+              },
+              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Duplicate treatment is rejected', function () { pm.response.to.have.status(400); });"]}}]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AvailabilitySlot Controller",
+      "item": [
+        {
+          "name": "List slots and select an unused future date",
+          "request": {"method": "GET", "url": "{{baseUrl}}/availablilitySlot"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('Returns availability slots and prepares a free test date', function () {",
+            "    pm.response.to.have.status(200);",
+            "    const slots = pm.response.json();",
+            "    pm.expect(slots).to.be.an('array');",
+            "    const usedDates = new Set(slots.map(function (slot) { return slot.date; }));",
+            "    function parts(date, timeZone, options) {",
+            "        const result = {};",
+            "        new Intl.DateTimeFormat('en-GB', Object.assign({timeZone: timeZone}, options)).formatToParts(date).forEach(function (part) { result[part.type] = part.value; });",
+            "        return result;",
+            "    }",
+            "    let chosen;",
+            "    const dateOptions = {year: 'numeric', month: '2-digit', day: '2-digit'};",
+            "    const todayParts = parts(new Date(), 'Europe/London', dateOptions);",
+            "    const todayUk = todayParts.year + '-' + todayParts.month + '-' + todayParts.day;",
+            "    const savedDate = pm.environment.get('testSlotDate');",
+            "    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(savedDate || '') && savedDate > todayUk) {",
+            "        const values = savedDate.split('-').map(Number);",
+            "        chosen = {year: values[0], month: values[1], day: values[2], date: savedDate};",
+            "    } else {",
+            "        for (let days = 14; days < 370; days++) {",
+            "            const p = parts(new Date(Date.now() + days * 86400000), 'Europe/London', dateOptions);",
+            "            const date = p.year + '-' + p.month + '-' + p.day;",
+            "            if (!usedDates.has(date)) { chosen = {year: Number(p.year), month: Number(p.month), day: Number(p.day), date: date}; break; }",
+            "        }",
+            "    }",
+            "    pm.expect(chosen, 'a future UK-local test date').to.exist;",
+            "    function utcForUkTime(hour, minute) {",
+            "        const wallClockAsUtc = Date.UTC(chosen.year, chosen.month - 1, chosen.day, hour, minute);",
+            "        const local = parts(new Date(wallClockAsUtc), 'Europe/London', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});",
+            "        const localAsUtc = Date.UTC(Number(local.year), Number(local.month) - 1, Number(local.day), Number(local.hour), Number(local.minute));",
+            "        return new Date(wallClockAsUtc - (localAsUtc - wallClockAsUtc)).toISOString();",
+            "    }",
+            "    pm.environment.set('testSlotDate', chosen.date);",
+            "    pm.environment.set('publicBookingDateUtc', utcForUkTime(11, 0));",
+            "    pm.environment.set('publicOverlapDateUtc', utcForUkTime(11, 15));",
+            "    pm.environment.set('adminOverlapDateUtc', utcForUkTime(11, 15));",
+            "    pm.environment.set('adminBookingDateUtc', utcForUkTime(12, 0));",
+            "    pm.environment.set('outsideSlotDateUtc', utcForUkTime(15, 0));",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "Availability write workflow (requires runIntegrationTests=true)",
+          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (pm.environment.get('runIntegrationTests') !== 'true' || !pm.environment.get('adminToken') || !pm.environment.get('testSlotDate')) { console.warn('Enable integration tests, authenticate, and run the availability date setup request first.'); pm.execution.skipRequest(); }"]}}],
+          "item": [
+            {
+              "name": "Create availability slot 10:00-14:00",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.environment.unset('testAvailabilitySlotId');"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Creates the test availability slot and saves its ID', function () {", "    pm.response.to.have.status(201);", "    const body = pm.response.json();",
+                  "    const id = body.id || body.Id;",
+                  "    pm.expect(id).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('testAvailabilitySlotId', id);",
+                  "});"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"date\":\"{{testSlotDate}}\",\"startTime\":\"10:00:00\",\"endTime\":\"14:00:00\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/availablilitySlot/create"
+              }
+            },
+            {
+              "name": "Overlapping availability slot returns 400",
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"date\":\"{{testSlotDate}}\",\"startTime\":\"10:30:00\",\"endTime\":\"12:00:00\"}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/availablilitySlot/create"
+              },
+              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects an overlapping availability slot', function () { pm.response.to.have.status(400); });"]}}]
+            }
+          ]
+        },
+        {
+          "name": "Available times - valid request returns an array",
+          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testSlotDate')) { console.warn('Run the availability date setup request first.'); pm.execution.skipRequest(); }"]}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"date\":\"{{testSlotDate}}T00:00:00Z\",\"bookingDuration\":30}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/availablilitySlot/availableTimes"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Valid availability lookup returns an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"]}}]
+        },
+        {
+          "name": "Available times - malformed date returns 400",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"date\":\"not-a-date\",\"bookingDuration\":30}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/availablilitySlot/availableTimes"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Malformed date returns 400', function () { pm.response.to.have.status(400); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "Booking Controller",
+      "item": [
+        {
+          "name": "Get all bookings requires token",
+          "request": {"method": "GET", "url": "{{baseUrl}}/booking/Allbookings"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Unauthenticated booking list returns 401', function () { pm.response.to.have.status(401); });"]}}]
+        },
+        {
+          "name": "Get all bookings as admin",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Admin receives a booking array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"]}}
+          ],
+          "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Allbookings"}
+        },
+        {
+          "name": "Get confirmed bookings as admin",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Admin receives confirmed bookings', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"]}}
+          ],
+          "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/allConfirmedBookings"}
+        },
+        {
+          "name": "Create booking with missing fields returns 400",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/booking/Create"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Missing booking fields return 400', function () { pm.response.to.have.status(400); });"]}}]
+        },
+        {
+          "name": "Create public booking with unknown treatment returns 400",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Smoke\",\"appointmentDate\":\"{{$isoTimestamp}}\",\"treatmentIds\":[\"{{missingObjectId}}\"],\"email\":\"postman-invalid@example.com\",\"payByCard\":false}", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/booking/Create"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Unknown treatment ID is rejected before booking creation', function () { pm.response.to.have.status(400); });"]}}]
+        },
+        {
+          "name": "Create admin booking with unknown treatment returns 400",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Admin booking rejects an unknown treatment ID', function () { pm.response.to.have.status(400); });"]}}
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Smoke\",\"appointmentDate\":\"{{$isoTimestamp}}\",\"treatmentIds\":[\"{{missingObjectId}}\"],\"email\":\"postman-invalid@example.com\",\"payByCard\":false}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/booking/Create-Admin"
+          }
+        },
+        {
+          "name": "Booking integration workflow (requires Stripe test mode and runIntegrationTests=true)",
+          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (pm.environment.get('runIntegrationTests') !== 'true' || pm.environment.get('stripeTestModeConfirmed') !== 'true' || !pm.environment.get('adminToken') || !pm.environment.get('testTreatmentId') || !pm.environment.get('testEmail') || !pm.environment.get('testSlotDate')) { console.warn('Enable integration tests, confirm the API uses a Stripe test key, authenticate, and create test fixtures.'); pm.execution.skipRequest(); }"]}}],
+          "item": [
+            {
+              "name": "Public booking outside availability returns 400",
+              "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.environment.unset('unexpectedOutsideBookingId'); pm.environment.unset('unexpectedPublicOverlapId'); pm.environment.unset('unexpectedAdminOverlapId');"]}}],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Smoke\",\"appointmentDate\":\"{{outsideSlotDateUtc}}\",\"treatmentIds\":[\"{{testTreatmentId}}\"],\"email\":\"{{testEmail}}\",\"payByCard\":false}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/booking/Create"
+              },
+              "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["if (pm.response.code === 201) { const body = pm.response.json(); if (body.booking && (body.booking.id || body.booking.Id)) pm.environment.set('unexpectedOutsideBookingId', body.booking.id || body.booking.Id); if (body.booking && (body.booking.stripePaymentId || body.booking.StripePaymentId)) pm.environment.set('paymentIntentId', body.booking.stripePaymentId || body.booking.StripePaymentId); }",
+                "pm.test('Rejects a booking outside availability', function () { pm.response.to.have.status(400); pm.expect(pm.response.text()).to.include('TAKEN'); });"]}}]
+            },
+            {
+              "name": "Create valid public booking and assert Stripe PaymentIntent ID",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.environment.unset('publicBookingId'); pm.environment.unset('paymentIntentId');"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Creates booking and returns a Stripe PaymentIntent ID and client secret', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    const booking = body.booking;",
+                  "    const bookingId = booking && (booking.id || booking.Id);",
+                  "    const intentId = booking && (booking.stripePaymentId || booking.StripePaymentId);",
+                  "    if (bookingId) pm.environment.set('publicBookingId', bookingId);",
+                  "    if (intentId) pm.environment.set('paymentIntentId', intentId);",
+                  "    pm.expect(booking).to.be.an('object');",
+                  "    pm.expect(booking.treatmentNames).to.include(pm.environment.get('testTreatmentName'));",
+                  "    pm.expect(booking.cost).to.eql(100);",
+                  "    pm.expect(booking.duration).to.eql(30);",
+                  "    pm.expect(bookingId).to.be.a('string').and.not.empty;",
+                  "    pm.expect(intentId).to.be.a('string').and.match(/^pi_/);",
+                  "    pm.expect(body.clientSecret).to.be.a('string').and.not.empty;",
+                  "    console.log('Stripe test PaymentIntent ID:', intentId);",
+                  "});"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Smoke\",\"appointmentDate\":\"{{publicBookingDateUtc}}\",\"treatmentIds\":[\"{{testTreatmentId}}\"],\"email\":\"{{testEmail}}\",\"payByCard\":true}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/booking/Create"
+              }
+            },
+            {
+              "name": "Public booking overlapping existing booking returns 400",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { console.warn('The valid public booking did not complete; skipping dependent overlap check.'); pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["if (pm.response.code === 201) {", "    const body = pm.response.json();",
+                  "    if (body.booking && (body.booking.id || body.booking.Id)) pm.environment.set('unexpectedPublicOverlapId', body.booking.id || body.booking.Id);",
+                  "    if (body.booking && (body.booking.stripePaymentId || body.booking.StripePaymentId)) pm.environment.set('paymentIntentId', body.booking.stripePaymentId || body.booking.StripePaymentId);",
+                  "}",
+                  "pm.test('Rejects an overlapping public booking', function () { pm.response.to.have.status(400); pm.expect(pm.response.text()).to.include('TAKEN'); });"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Overlap\",\"appointmentDate\":\"{{publicOverlapDateUtc}}\",\"treatmentIds\":[\"{{testTreatmentId}}\"],\"email\":\"{{testEmail}}\",\"payByCard\":false}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/booking/Create"
+              }
+            },
+            {
+              "name": "Create valid admin booking",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["pm.environment.unset('adminBookingId');"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Creates a confirmed admin booking', function () {",
+                  "    const body = pm.response.json();",
+                  "    const id = body.id || body.Id;",
+                  "    if (id) pm.environment.set('adminBookingId', id);",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.treatmentNames).to.include(pm.environment.get('testTreatmentName'));",
+                  "    pm.expect(body.cost).to.eql(100);",
+                  "    pm.expect(body.duration).to.eql(30);",
+                  "});"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Admin\",\"appointmentDate\":\"{{adminBookingDateUtc}}\",\"treatmentIds\":[\"{{testTreatmentId}}\"],\"email\":\"{{testEmail}}\",\"payByCard\":false}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/booking/Create-Admin"
+              }
+            },
+            {
+              "name": "Admin list contains the created booking",
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Allbookings"},
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminBookingId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Admin list includes the created booking', function () {", "    pm.response.to.have.status(200);",
+                  "    const id = pm.environment.get('adminBookingId');",
+                  "    const found = pm.response.json().some(function (booking) { return (booking.id || booking.Id) === id; });",
+                  "    pm.expect(found).to.eql(true);",
+                  "});"]}}
+              ]
+            },
+            {
+              "name": "Confirmed admin list contains the created booking",
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/allConfirmedBookings"},
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminBookingId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Confirmed booking list includes the created admin booking', function () {", "    pm.response.to.have.status(200);",
+                  "    const id = pm.environment.get('adminBookingId');",
+                  "    const found = pm.response.json().some(function (booking) { return (booking.id || booking.Id) === id; });",
+                  "    pm.expect(found).to.eql(true);",
+                  "});"]}}
+              ]
+            },
+            {
+              "name": "Admin booking overlapping public booking returns 400",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { console.warn('The valid public booking did not complete; skipping dependent overlap check.'); pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["if (pm.response.code === 201) { const body = pm.response.json(); if (body.id || body.Id) pm.environment.set('unexpectedAdminOverlapId', body.id || body.Id); }",
+                  "pm.test('Rejects an overlapping admin booking', function () { pm.response.to.have.status(400); pm.expect(pm.response.text()).to.include('TAKEN'); });"]}}
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Admin Overlap\",\"appointmentDate\":\"{{adminOverlapDateUtc}}\",\"treatmentIds\":[\"{{testTreatmentId}}\"],\"email\":\"{{testEmail}}\",\"payByCard\":false}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/booking/Create-Admin"
+              }
+            },
+            {
+              "name": "Check public booking can be deleted",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Admin can check future booking deletion eligibility', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.eql(true); });"]}}
+              ],
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/canDelete/{{publicBookingId}}"}
+            },
+            {
+              "name": "Check public booking payment retry eligibility",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Payment retry endpoint returns a boolean', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.a('boolean'); });"]}}
+              ],
+              "request": {"method": "GET", "url": "{{baseUrl}}/booking/{{publicBookingId}}/canRetryPayment"}
+            },
+            {
+              "name": "Get public booking expiry time",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Returns an expiry time for the created booking', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.a('string'); });"]}}
+              ],
+              "request": {"method": "GET", "url": "{{baseUrl}}/booking/{{publicBookingId}}/expiryTime"}
+            },
+            {
+              "name": "Get expired status of created booking",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Expiry check returns a boolean', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.a('boolean'); });"]}}
+              ],
+              "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "\"{{publicBookingId}}\"", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/booking/expired"}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PaymentWebhook Controller",
+      "item": [
+        {
+          "name": "Malformed webhook payload returns 400",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "not-json", "options": {"raw": {"language": "json"}}}, "url": "{{baseUrl}}/api/paymentWebHook"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Rejects malformed webhook payload', function () { pm.response.to.have.status(400); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "Payment Controller",
+      "description": "The current paymentController contains no active routes; its former payment-intent endpoint is commented out, so there is no active request to smoke-test.",
+      "item": []
+    },
+    {
+      "name": "Cleanup (run only after inspecting the test PaymentIntent)",
+      "description": "Set runCleanup=true after reviewing paymentIntentId. Booking deletion sends cancellation emails to testEmail. API cleanup does not cancel the Stripe test PaymentIntent.",
+      "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (pm.environment.get('runCleanup') !== 'true' || !pm.environment.get('adminToken')) { console.warn('Set runCleanup=true and authenticate to run cleanup.'); pm.execution.skipRequest(); }"]}}],
+      "item": [
+        {
+          "name": "Delete unexpected outside-availability booking if created",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('unexpectedOutsideBookingId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes unexpected outside-availability fixture', function () { pm.response.to.have.status(204); pm.environment.unset('unexpectedOutsideBookingId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Delete/{{unexpectedOutsideBookingId}}"}
+        },
+        {
+          "name": "Delete unexpected overlapping public booking if created",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('unexpectedPublicOverlapId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes unexpected public overlap fixture', function () { pm.response.to.have.status(204); pm.environment.unset('unexpectedPublicOverlapId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Delete/{{unexpectedPublicOverlapId}}"}
+        },
+        {
+          "name": "Delete unexpected overlapping admin booking if created",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('unexpectedAdminOverlapId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes unexpected admin overlap fixture', function () { pm.response.to.have.status(204); pm.environment.unset('unexpectedAdminOverlapId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Delete/{{unexpectedAdminOverlapId}}"}
+        },
+        {
+          "name": "Delete admin-created booking",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminBookingId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes admin test booking', function () { pm.response.to.have.status(204); pm.environment.unset('adminBookingId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Delete/{{adminBookingId}}"}
+        },
+        {
+          "name": "Delete public booking",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('publicBookingId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes public test booking', function () { pm.response.to.have.status(204); pm.environment.unset('publicBookingId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Delete/{{publicBookingId}}"}
+        },
+        {
+          "name": "Delete test treatment",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testTreatmentId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes test treatment', function () { pm.response.to.have.status(204); pm.environment.unset('testTreatmentId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/treatment/Delete/{{testTreatmentId}}"}
+        },
+        {
+          "name": "Delete test availability slot",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testAvailabilitySlotId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes test availability slot', function () { pm.response.to.have.status(204); pm.environment.unset('testAvailabilitySlotId'); });"]}}
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"id\":\"{{testAvailabilitySlotId}}\",\"date\":\"{{testSlotDate}}\",\"startTime\":\"10:00:00\",\"endTime\":\"14:00:00\"}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/availablilitySlot"
+          }
+        },
+        {
+          "name": "Delete test category",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testCategoryId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes test category', function () { pm.response.to.have.status(204); pm.environment.unset('testCategoryId'); });"]}}
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]},
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "\"{{testCategoryId}}\"", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/category"
+          }
+        }
+      ]
+    }
+  ]
+}
