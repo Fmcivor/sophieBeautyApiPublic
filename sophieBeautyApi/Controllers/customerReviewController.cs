@@ -50,7 +50,7 @@ namespace sophieBeautyApi.Controllers
         }
 
         [Authorize]
-        [HttpPut("updateReviewStatus/{id}")]
+        [HttpPut("updateReviewStatus/{id}/{isEnabled}")]
         public async Task<ActionResult> updateReviewStatus(string id, bool isEnabled)
         {
             try
