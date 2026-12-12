@@ -507,6 +507,200 @@
       ]
     },
     {
+      "name": "CustomerReview Controller",
+      "description": "Review listing, validation, authorization, moderation, and opt-in fixture workflow.",
+      "item": [
+        {
+          "name": "Get enabled reviews - returns only enabled reviews or 404 when empty",
+          "request": {"method": "GET", "url": "{{baseUrl}}/customerReview/getEnabledReviews"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('Returns enabled reviews or a not-found response when none exist', function () {",
+            "    if (pm.response.code === 404) {",
+            "        pm.expect(pm.response.text()).to.include('No enabled reviews found');",
+            "        return;",
+            "    }",
+            "    pm.response.to.have.status(200);",
+            "    const reviews = pm.response.json();",
+            "    pm.expect(reviews).to.be.an('array');",
+            "    reviews.forEach(function (review) { pm.expect(review.isEnabled).to.eql(true); });",
+            "});"
+          ]}}]
+        },
+        {
+          "name": "Get all reviews without token returns 401",
+          "request": {"method": "GET", "url": "{{baseUrl}}/customerReview/getAllReviews"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('All reviews requires authentication', function () { pm.response.to.have.status(401); });"
+          ]}}]
+        },
+        {
+          "name": "Get all reviews as admin returns an array",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) { console.warn('Run the valid login request first.'); pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": [
+              "pm.test('Admin receives all reviews', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ]}}
+          ],
+          "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/customerReview/getAllReviews"}
+        },
+        {
+          "name": "Submit invalid review returns 400",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"customerName\":\"1\",\"reviewText\":\"too short\",\"rating\":6}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/customerReview/submitReview"
+          },
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('Invalid review fields return 400', function () { pm.response.to.have.status(400); });"
+          ]}}]
+        },
+        {
+          "name": "Update review status without token returns 401",
+          "request": {"method": "PUT", "url": "{{baseUrl}}/customerReview/updateReviewStatus/{{missingObjectId}}?isEnabled=true"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('Review moderation requires authentication', function () { pm.response.to.have.status(401); });"
+          ]}}]
+        },
+        {
+          "name": "Delete unknown review returns 404",
+          "request": {"method": "DELETE", "url": "{{baseUrl}}/customerReview/deleteReview/{{missingObjectId}}"},
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+            "pm.test('Deleting a review that does not exist returns 404', function () { pm.response.to.have.status(404); });"
+          ]}}]
+        },
+        {
+          "name": "Review write workflow (requires runIntegrationTests=true)",
+          "description": "Creates a review fixture, exercises admin listing and moderation, then leaves it for the separately gated Cleanup folder.",
+          "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
+            "if (pm.environment.get('runIntegrationTests') !== 'true' || !pm.environment.get('adminToken')) { console.warn('Enable runIntegrationTests and authenticate before review writes.'); pm.execution.skipRequest(); }"
+          ]}}],
+          "item": [
+            {
+              "name": "Submit valid disabled review and save its ID",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": [
+                  "pm.environment.set('testReviewText', 'Postman review fixture ' + Date.now() + ' is long enough to pass validation.');",
+                  "pm.environment.unset('testReviewId');"
+                ]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Review submission returns 201', function () { pm.response.to.have.status(201); });",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (error) {}",
+                  "let id = body.id || body.Id || (body.review && (body.review.id || body.review.Id));",
+                  "if (!id) {",
+                  "    const location = pm.response.headers.get('Location') || '';",
+                  "    const match = location.match(/[?&]id=([0-9a-f]{24})/i);",
+                  "    if (match) id = match[1];",
+                  "}",
+                  "pm.test('Review submission returns an ID for cleanup', function () { pm.expect(id).to.be.a('string').and.match(/^[0-9a-f]{24}$/i); });",
+                  "if (id) pm.environment.set('testReviewId', id);"
+                ]}}
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"customerName\":\"Postman Review\",\"reviewText\":\"{{testReviewText}}\",\"rating\":5,\"isEnabled\":false}", "options": {"raw": {"language": "json"}}},
+                "url": "{{baseUrl}}/customerReview/submitReview"
+              }
+            },
+            {
+              "name": "Admin list contains the submitted review",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { console.warn('Review creation did not return an ID; skipping dependent request.'); pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Admin review list contains the submitted review', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const reviews = pm.response.json();",
+                  "    pm.expect(reviews).to.be.an('array');",
+                  "    pm.expect(reviews.some(function (review) { return (review.id || review.Id) === pm.environment.get('testReviewId'); })).to.eql(true);",
+                  "});"
+                ]}}
+              ],
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/customerReview/getAllReviews"}
+            },
+            {
+              "name": "Disabled review is not shown publicly",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Disabled fixture is excluded from enabled reviews', function () {",
+                  "    if (pm.response.code === 404) {",
+                  "        pm.expect(pm.response.text()).to.include('No enabled reviews found');",
+                  "        return;",
+                  "    }",
+                  "    pm.response.to.have.status(200);",
+                  "    const reviews = pm.response.json();",
+                  "    pm.expect(reviews).to.be.an('array');",
+                  "    pm.expect(reviews.some(function (review) { return (review.id || review.Id) === pm.environment.get('testReviewId'); })).to.eql(false);",
+                  "});"
+                ]}}
+              ],
+              "request": {"method": "GET", "url": "{{baseUrl}}/customerReview/getEnabledReviews"}
+            },
+            {
+              "name": "Enable submitted review",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Admin enables the review', function () { pm.response.to.have.status(200); });"
+                ]}}
+              ],
+              "request": {"method": "PUT", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/customerReview/updateReviewStatus/{{testReviewId}}?isEnabled=true"}
+            },
+            {
+              "name": "Enabled review list includes the submitted review",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Enabled list includes the enabled fixture', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const reviews = pm.response.json();",
+                  "    const review = reviews.find(function (item) { return (item.id || item.Id) === pm.environment.get('testReviewId'); });",
+                  "    pm.expect(review).to.exist;",
+                  "    pm.expect(review.isEnabled).to.eql(true);",
+                  "});"
+                ]}}
+              ],
+              "request": {"method": "GET", "url": "{{baseUrl}}/customerReview/getEnabledReviews"}
+            },
+            {
+              "name": "Disable submitted review",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Admin disables the review', function () { pm.response.to.have.status(200); });"
+                ]}}
+              ],
+              "request": {"method": "PUT", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/customerReview/updateReviewStatus/{{testReviewId}}?isEnabled=false"}
+            },
+            {
+              "name": "Disabled review is excluded after moderation",
+              "event": [
+                {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { pm.execution.skipRequest(); }"]}},
+                {"listen": "test", "script": {"type": "text/javascript", "exec": [
+                  "pm.test('Disabled review is not returned by the enabled endpoint', function () {",
+                  "    if (pm.response.code === 404) {",
+                  "        pm.expect(pm.response.text()).to.include('No enabled reviews found');",
+                  "        return;",
+                  "    }",
+                  "    pm.response.to.have.status(200);",
+                  "    const reviews = pm.response.json();",
+                  "    pm.expect(reviews).to.be.an('array');",
+                  "    pm.expect(reviews.some(function (review) { return (review.id || review.Id) === pm.environment.get('testReviewId'); })).to.eql(false);",
+                  "});"
+                ]}}
+              ],
+              "request": {"method": "GET", "url": "{{baseUrl}}/customerReview/getEnabledReviews"}
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "PaymentWebhook Controller",
       "item": [
         {
@@ -565,6 +759,14 @@
             {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes public test booking', function () { pm.response.to.have.status(204); pm.environment.unset('publicBookingId'); });"]}}
           ],
           "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/booking/Delete/{{publicBookingId}}"}
+        },
+        {
+          "name": "Delete test customer review",
+          "event": [
+            {"listen": "prerequest", "script": {"type": "text/javascript", "exec": ["if (!pm.environment.get('testReviewId')) { pm.execution.skipRequest(); }"]}},
+            {"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.test('Deletes test customer review', function () { pm.response.to.have.status(204); pm.environment.unset('testReviewId'); });"]}}
+          ],
+          "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{adminToken}}", "type": "string"}]}, "url": "{{baseUrl}}/customerReview/deleteReview/{{testReviewId}}"}
         },
         {
           "name": "Delete test treatment",
